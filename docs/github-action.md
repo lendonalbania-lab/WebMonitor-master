@@ -77,6 +77,7 @@ subscriptions:
 | `scripts/action_monitor.py` | 单次检查运行器：支持 list / single / rss / page / links / auto，复用规则引擎 |
 | `.github/workflows/monitor.yml` | 工作流：每 20 分钟巡检，支持手动触发与在线添加订阅 |
 | `requirements-action.txt` | 运行器轻量依赖（requests / parsel / PyYAML / feedparser） |
+| `requirements-test.txt` | `Tests` 工作流的最小测试依赖（Python 3.12 可用） |
 | `.monitor_state/*.json` | 状态文件：已见过的条目/内容，用于增量比对 |
 
 ## 监控逻辑

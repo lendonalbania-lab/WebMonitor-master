@@ -1,0 +1,9 @@
+# 单元测试（Tests 工作流）所需的最小依赖。
+# 只覆盖 tests/ 下的纯逻辑测试（规则引擎、正则提取），
+# 不安装 legacy 的 Scrapy/Selenium-3/Django-2 全套，便于在 Python 3.12 上运行。
+requests>=2.31.0
+parsel>=1.9.1
+feedparser>=6.0.11
+func_timeout>=4.3.0
+jsonpath>=0.82
+selenium>=4.0.0
