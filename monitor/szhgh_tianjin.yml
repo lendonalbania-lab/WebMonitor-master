@@ -1,0 +1,57 @@
+# WebMonitor 监控任务配置（GitHub Actions 单次运行模式）
+# 页面：红歌会网 关键词“天津”的搜索结果（searchid=5269，按发布时间倒序，第 1 页即最新）
+id: szhgh-tianjin
+name: 红歌会网“天津”搜索结果
+
+url: https://www.szhgh.com/e/search/result/?searchid=5269
+headers:
+  User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36
+  Referer: https://www.szhgh.com/
+  Accept-Language: zh-CN,zh;q=0.9
+
+timeout: 20
+retries: 3
+
+# 状态文件（记录已见过的条目，由 workflow 在变化时提交回仓库）
+state_file: .monitor_state/szhgh-tianjin.json
+max_seen: 500
+
+mode: list
+selector_type: xpath
+# 每条搜索结果对应一个 <li>
+item_selector: //div[@class="result_list"]/ul/li
+# 以链接作为唯一标识做增量比对
+key: url
+# 页面异常时至少应解析到的条目数，低于该值视为抓取失败/结构变更，不更新状态
+require: 1
+fields:
+  title: .//h2/a//text()
+  url: .//h2/a/@href
+  date: .//span[@class="newstime"]/text()
+  category: .//span[@class="aboutclass"]/a/text()
+  summary: .//div[@class="smalltext"]//text()
+
+# 首次运行（尚无状态文件）时是否直接推送当前全部条目；建议保持 false，仅建立基线
+notify_on_first_run: false
+
+# 下钻：发现新增条目后，再访问该条目的详情页提取更深一层字段，并入通知内容
+# 字段写法同 fields（xpath 选择器）；也可写成 {xpath: "...", re: "..."} 做二次正则提取
+detail:
+  enabled: true
+  max_items: 5          # 单次最多下钻几条，避免请求过多
+  timeout: 15
+  retries: 1
+  max_chars: 300        # 每个字段写入通知的最大长度
+  fields:
+    published_at:
+      xpath: "//div[contains(@class,'info_text') and contains(@class,'line1')]/text()[1]"
+      re: '(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})' 
+    author:
+      xpath: "//div[contains(@class,'info_text') and contains(@class,'line1')]/text()[last()]"
+      re: "作者：(.*)"
+    source: "//div[contains(@class,'info_text') and contains(@class,'line1')]/a[1]/text()"
+    content:
+      xpath: "//article[@id='content']//text()"
+      # 跳过图片，只保留正文文字
+      re: '([\s\S]+)' 
+  template: "{published_at} ｜ 作者：{author} ｜ 来源：{source}\n正文节选：{content}"

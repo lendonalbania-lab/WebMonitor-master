@@ -1,0 +1,48 @@
+# ============================================================
+# WebMonitor 订阅清单
+# ------------------------------------------------------------
+# 在 GitHub 网页上直接编辑这个文件即可增加监控目标，无需写选择器：
+#
+#   subscriptions:
+#     - name: 显示名称（随便写）
+#       url:  https://example.com/feed.xml
+#       type: rss        # rss = RSS/Atom 订阅，有新文章就通知
+#     - name: 某个新闻列表页
+#       url:  https://example.com/news
+#       type: links      # links = 监控页面里新出现的链接（适合新闻/公告列表）
+#     - name: 某个会变价的页面
+#       url:  https://example.com/price
+#       type: page       # page = 监控页面正文变化（会给出差异）
+#
+# type 还可以写 auto（自动判断：是 RSS 就按订阅，否则按页面变化）。
+# 也可以在 Actions 页面点 “Run workflow”，填好网址和类型，自动帮你追加到这里。
+#
+# 下面是示例（把行首的 # 去掉并改成你的地址即可启用）：
+#
+#   - name: 示例 RSS 订阅
+#     url: https://example.com/feed.xml
+#     type: rss
+#   - name: 示例 新闻列表
+#     url: https://example.com/news
+#     type: links
+#   - name: 示例 网页变化
+#     url: https://example.com/index.html
+#     type: page
+#
+# 可选高级参数（写在某一条下面，作用于该条）：
+#   selector: "css 或 xpath 选择器"   # 只监控页面某一块区域
+#   selector_type: css|xpath
+#   ignore:                            # 正则列表，命中内容会被忽略（去噪）
+#     - "\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}"
+#   link_re: "/article/\\d+"           # links 模式只保留匹配的链接
+#   same_domain: false                 # links 模式是否允许站外链接
+#   notify_on_first_run: true          # 首次运行也推送（默认只建基线）
+# ============================================================
+
+subscriptions:
+  # 在下面按示例格式添加你的网址 / RSS，例如：
+  #
+  # - name: 某某博客
+  #   url: https://example.com/feed.xml
+  #   type: rss
+  #

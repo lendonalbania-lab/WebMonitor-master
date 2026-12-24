@@ -1,0 +1,15 @@
+# 本地运行 WebMonitor（Python 3.13 + Django 5.2 现代依赖栈）
+# 原 requirements.txt 锁定 Django 2.2 / Scrapy 1.6 等，仅支持 Python 3.6~3.9，在 Python 3.13 上无法安装。
+# 本地运行请使用本文件；GitHub Actions 运行器使用 requirements-action.txt。
+Django>=5.2,<5.3
+django-simpleui>=2026.1.13
+django-apscheduler>=0.7.0
+django-import-export>=4.3
+requests>=2.31
+Markdown>=3.5
+parsel>=1.9
+feedparser>=6.0
+func_timeout>=4.3.5
+jsonpath>=0.82
+selenium>=4.20
+slack-sdk>=3.30

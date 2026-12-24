@@ -1,0 +1,122 @@
+name: 'WebMonitor: 网址与 RSS 监控'
+
+# 定时巡检 + 手动触发（可在网页上直接添加网址 / RSS）
+on:
+  schedule:
+    # 每 20 分钟检查一次（GitHub 定时任务在高峰期可能延迟数分钟）
+    - cron: '*/20 * * * *'
+  workflow_dispatch:
+    inputs:
+      notify_first_run:
+        description: '首次运行（无历史状态）时也发送通知'
+        required: false
+        type: boolean
+        default: false
+      add_url:
+        description: '【添加监控】网址或 RSS 地址（留空则只做检查）'
+        required: false
+        type: string
+        default: ''
+      add_type:
+        description: '【添加监控】类型：rss=RSS订阅 / links=新链接 / page=页面变化 / auto=自动判断'
+        required: false
+        type: choice
+        options:
+          - auto
+          - rss
+          - links
+          - page
+        default: auto
+      add_name:
+        description: '【添加监控】显示名称（留空则使用地址）'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: write   # 提交 .monitor_state 状态与 monitor/subscriptions.yml
+  issues: write     # 发现新内容时创建 Issue 通知
+
+concurrency:
+  group: webmonitor
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+
+      - name: 安装 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements-action.txt
+
+      - name: 安装依赖
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-action.txt
+
+      - name: 添加订阅（手动触发且填写了网址时）
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.add_url != '' }}
+        env:
+          ADD_URL: ${{ inputs.add_url }}
+          ADD_TYPE: ${{ inputs.add_type }}
+          ADD_NAME: ${{ inputs.add_name }}
+        run: |
+          python scripts/add_subscription.py --url "$ADD_URL" --type "$ADD_TYPE" --name "$ADD_NAME"
+
+      - name: 执行单次监控检查（遍历 monitor/ 下所有配置）
+        id: monitor
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          # 可选：自建 RSSHub 实例时覆盖 rsshub.app 域名
+          RSSHUB_BASE: ${{ vars.RSSHUB_BASE }}
+          # 可选通知通道（Settings -> Secrets and variables -> Actions）
+          DINGTALK_WEBHOOK: ${{ secrets.DINGTALK_WEBHOOK }}
+          DINGTALK_SECRET: ${{ secrets.DINGTALK_SECRET }}
+          WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
+        run: |
+          extra=""
+          if [ "${{ inputs.notify_first_run }}" = "true" ]; then
+            extra="--notify-first-run"
+          fi
+          failed=0
+          for cfg in monitor/*.yml monitor/*.yaml; do
+            [ -e "$cfg" ] || continue
+            echo "::group::${cfg}"
+            if ! python scripts/action_monitor.py --config "$cfg" ${extra}; then
+              failed=1
+            fi
+            echo "::endgroup::"
+          done
+          exit ${failed}
+
+      - name: 提交状态与订阅变更
+        if: always()
+        run: |
+          if [ -n "$(git status --porcelain .monitor_state monitor/subscriptions.yml)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add .monitor_state monitor/subscriptions.yml
+            git commit -m "chore(monitor): 更新监控状态/订阅 [skip ci]"
+            ok=0
+            for i in 1 2 3; do
+              if git pull --rebase --autostash origin "${GITHUB_REF_NAME}" && git push; then
+                ok=1
+                break
+              fi
+              sleep 5
+            done
+            if [ "${ok}" != "1" ]; then
+              echo "::error::状态/订阅推送失败"
+              exit 1
+            fi
+          else
+            echo "无变化，无需提交"
+          fi

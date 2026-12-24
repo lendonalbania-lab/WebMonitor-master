@@ -1,0 +1,5 @@
+# WebMonitor GitHub Actions 运行器依赖（轻量，无需安装 Django / Scrapy / Selenium）
+requests>=2.31.0
+parsel>=1.9.1
+PyYAML>=6.0.1
+feedparser>=6.0.11

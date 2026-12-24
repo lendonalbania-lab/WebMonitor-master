@@ -1,0 +1,29 @@
+# WebMonitor 监控任务配置（RSS 模式）：红歌会网 B 站官方账号动态
+# 优先抓取 RSSHub 路由；rsshub.app 公共实例常带 Cloudflare 校验，
+# 抓取失败时自动回退到 B 站官方「用户动态」接口（结果字段与 RSS 对齐）。
+# 如自建了 RSSHub，可在仓库 Secrets/Variables 中设置 RSSHUB_BASE 覆盖域名。
+id: bilibili-519972867
+name: 红歌会网 B 站动态
+
+url: https://rsshub.app/bilibili/user/dynamic/519972867
+headers:
+  User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36
+  Accept: application/rss+xml, application/xml;q=0.9, */*;q=0.8
+  Accept-Language: zh-CN,zh;q=0.9
+
+timeout: 25
+retries: 2
+
+state_file: .monitor_state/bilibili-519972867.json
+max_seen: 300
+
+mode: rss
+key: id
+require: 1
+
+# RSS 抓取失败时的回退数据源（B 站用户动态接口，无需 Cookie）
+fallback:
+  type: bilibili_space
+  uid: 519972867
+
+notify_on_first_run: false

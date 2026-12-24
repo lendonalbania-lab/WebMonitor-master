@@ -1,0 +1,196 @@
+# 用 GitHub Actions 运行 WebMonitor（网址 / RSS 监控）
+
+WebMonitor 原生形态是常驻的 Django + APScheduler 服务。GitHub Actions 是定时触发的无状态环境，
+因此这里保留 WebMonitor 的核心（抓取 → 解析 → 规则/增量判断 → 通知），把调度交给 Actions 的
+`schedule`，把「上一次的内容」存成 `.monitor_state/<id>.json` 并在变化时提交回仓库，实现零服务器、
+零成本的增量监控。
+
+## 在 GitHub 上添加网址 / RSS（无需改代码）
+
+有三种方式，任选其一：
+
+### 方式一：在 Actions 页面点按钮添加（最省事）
+
+1. 打开仓库的 **Actions** 页面，左侧选择 **WebMonitor: 网址与 RSS 监控**；
+2. 点右侧 **Run workflow** 下拉；
+3. 填写：
+   - `add_url`：要监控的网址或 RSS 地址，例如 `https://example.com/feed.xml`
+   - `add_type`：`rss`（RSS/Atom 订阅）、`links`（监控新出现的链接，适合新闻/公告列表）、`page`（监控页面正文变化）、`auto`（自动判断）
+   - `add_name`：显示名称（可留空）
+4. 点 **Run workflow**。工作流会把这条订阅写进 `monitor/subscriptions.yml` 并提交，随后立即执行一次检查。
+
+> 只做检查、不添加时，把 `add_url` 留空直接运行即可。
+
+### 方式二：直接编辑 `monitor/subscriptions.yml`
+
+在 GitHub 网页打开 `monitor/subscriptions.yml`，点铅笔图标编辑，按格式加一行即可（不用写选择器）：
+
+```yaml
+subscriptions:
+  - name: 某某博客
+    url: https://example.com/feed.xml
+    type: rss
+  - name: 某新闻列表页
+    url: https://example.com/news
+    type: links
+  - name: 某个会变化的页面
+    url: https://example.com/index.html
+    type: page
+```
+
+提交后下一次定时任务（每 20 分钟）会自动发现并执行。
+
+### 方式三：新增独立的 `monitor/*.yml`（高级，需写选择器）
+
+适合需要精确控制选择器/规则/下钻的场景。复制 `monitor/` 下任一现有配置，改 `id` / `name` / `url` 与
+`item_selector` / `fields`。工作流会自动遍历 `monitor/*.yml`。
+
+## `type` 说明
+
+| type | 含义 | 适用场景 |
+| --- | --- | --- |
+| `rss` | 解析 RSS/Atom，按条目 id 增量比对 | 有 RSS 输出的博客、公众号镜像、RSSHub 路由等 |
+| `links` | 抓取页面所有链接，出现新链接时通知 | 新闻/公告/文章列表页 |
+| `page` | 提取页面正文片段，内容变化时通知并给出差异 | 价格页、状态页、单篇文章等 |
+| `auto` | 是 RSS 就按 `rss`，否则按 `page` | 不确定地址类型时 |
+
+进阶参数可写在单条订阅下：`selector` / `selector_type`（只监控某区域）、`ignore`（正则去噪）、
+`link_re`（links 模式只保留匹配链接）、`same_domain`、`notify_on_first_run` 等。
+
+## 已接入的监控任务
+
+| 配置文件 | 名称 | 数据源 | 说明 |
+| --- | --- | --- | --- |
+| `monitor/subscriptions.yml` | 订阅清单 | 由你添加 | 在 GitHub 上添加网址/RSS 的主入口 |
+| `monitor/szhgh_tianjin.yml` | 红歌会网“天津”搜索结果 | `https://www.szhgh.com/e/search/result/?searchid=5269` | 搜索结果第 1 页按发布时间倒序，新增条目即新文章 |
+| `monitor/szhgh_haiguisheng.yml` | 红歌会网“郝贵生”搜索结果 | `https://www.szhgh.com/e/search/result/?searchid=352` | 同上，模板与选择器一致 |
+| `monitor/bilibili_519972867.yml` | 红歌会网 B 站动态 | `https://rsshub.app/bilibili/user/dynamic/519972867` | RSS 模式；RSSHub 公共实例被 Cloudflare 拦截时自动回退到 B 站用户动态接口 |
+
+> 工作流遍历 `monitor/*.yml` 逐个执行，互不影响；某个任务失败不会阻止其它任务，但本次工作流最终会标记失败。
+
+## 新增/修改的文件
+
+| 文件 | 作用 |
+| --- | --- |
+| `monitor/subscriptions.yml` | 订阅清单：只需 `name` / `url` / `type`，在 GitHub 上直接加网址/RSS |
+| `scripts/add_subscription.py` | 向订阅清单追加一条（供 Actions 手动触发使用） |
+| `scripts/action_monitor.py` | 单次检查运行器：支持 list / single / rss / page / links / auto，复用规则引擎 |
+| `.github/workflows/monitor.yml` | 工作流：每 20 分钟巡检，支持手动触发与在线添加订阅 |
+| `requirements-action.txt` | 运行器轻量依赖（requests / parsel / PyYAML / feedparser） |
+| `.monitor_state/*.json` | 状态文件：已见过的条目/内容，用于增量比对 |
+
+## 监控逻辑
+
+### 网页列表模式（`mode: list`，需选择器）
+
+1. 抓取列表页；用 `item_selector` 取出每条结果，再按 `fields` 提取字段。
+2. 以 `key`（默认 `url`）为唯一标识，与状态文件比对，得到新增条目。
+3. 有新增时发送通知并写回状态；无变化不产生提交。
+4. 解析条目数低于 `require` 时视为页面异常/反爬，报错且不更新状态。
+
+### 新链接模式（`mode: links`，无需选择器）
+
+1. 抓取页面所有 `<a href>`，自动补全为绝对地址。
+2. 默认只保留同域名链接，可用 `link_re` 进一步过滤，用 `min_title_chars` 过滤过短文字。
+3. 出现此前没见过的链接即通知（输出链接文字 + 地址）。
+
+### 页面变化模式（`mode: page`，无需选择器）
+
+1. 去掉脚本/样式/导航等噪声后提取正文文本片段。
+2. 片段集合与上次不同即通知，并给出简洁 diff（`+` 新增 / `-` 消失）。
+3. 可用 `selector/css|xpath` 限定区域，用 `ignore` 正则去掉时间戳等易变内容。
+
+### RSS 模式（`mode: rss`）
+
+1. 请求 RSS 地址（如设置了仓库变量 `RSSHUB_BASE` 会自动替换 rsshub.app 域名）。
+2. feedparser 解析，按条目 `id`（guid）增量比对。
+3. 若 RSSHub 返回 403（公共实例的 Cloudflare 校验在数据中心 IP 上很常见）或解析为空，
+   自动回退到配置中的 `fallback`（`bilibili_space`：B 站「用户动态」接口）。
+4. 回退源同样以 `id` 为唯一标识，RSS 与回退源之间切换不会重复推送。
+
+### 单值模式（`mode: single`，可选）
+
+与 WebMonitor 后台任务一致：`selector` 提取内容 → `rule` 规则引擎判断 → 变化才通知：
+
+```yaml
+mode: single
+selector_type: xpath
+selector: //div[@id="price"]/text()
+template: "当前价格：{content}"
+rule: "-more 100"   # 支持 -contain / -without / -increase / -decrease / -equal / -less / -more
+```
+
+### 下钻到详情页（`detail`，可选）
+
+发现新增条目后，可继续访问每条新条目的详情页提取更深一层字段，并写进通知：
+
+```yaml
+detail:
+  enabled: true
+  max_items: 5
+  timeout: 15
+  retries: 1
+  max_chars: 300
+  fields:
+    published_at:
+      xpath: "//div[contains(@class,'info_text') and contains(@class,'line1')]/text()[1]"
+      re: '(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})'
+    author:
+      xpath: "//div[contains(@class,'info_text') and contains(@class,'line1')]/text()[last()]"
+      re: "作者：(.*)"
+    source: "//div[contains(@class,'info_text') and contains(@class,'line1')]/a[1]/text()"
+    content:
+      xpath: "//article[@id='content']//text()"
+      re: '([\s\S]+)'
+  template: "{published_at} ｜ 作者：{author} ｜ 来源：{source}\n正文节选：{content}"
+```
+
+- 下钻只作用于「本次新增」的条目，只修改通知副本，不会把详情写进状态文件；单条失败只记日志。
+- 两个搜索任务的配置已启用该下钻；订阅清单里的任务默认不启用。
+
+## 通知通道
+
+工作流默认把新内容写成 **GitHub Issue**（使用内置 `GITHUB_TOKEN`，无需配置）。
+此外可选配以下 Secrets（仓库 Settings → Secrets and variables → Actions）：
+
+| Secret / Variable | 说明 |
+| --- | --- |
+| `DINGTALK_WEBHOOK` | 钉钉机器人 Webhook 地址，发送 Markdown 消息 |
+| `DINGTALK_SECRET` | 钉钉机器人“加签”密钥（开启了加签才需要） |
+| `WEBHOOK_URL` | 通用 Webhook，POST JSON：`{"title": "...", "content": "...", "items": [...]}` |
+| `RSSHUB_BASE`（Variable） | 自建 RSSHub 地址，如 `https://rsshub.example.com`，用于替换 rsshub.app |
+
+多个通道可同时配置互不影响；若所有通道都失败，脚本报错退出且不写状态，下一次运行会重试推送。
+
+## 启用步骤
+
+1. 把本仓库推送到 GitHub（包含 `.github/workflows/`、`monitor/`、`scripts/`、`requirements-action.txt`、`.monitor_state/`）。
+2. 仓库 **Settings → Actions → General → Workflow permissions**，选择“Read and write permissions”
+   （工作流已声明 `contents: write`、`issues: write`）。
+3. 在 **Actions** 页面启用 **WebMonitor: 网址与 RSS 监控**，可先点 **Run workflow** 手动跑一次确认。
+4. 之后每 20 分钟自动运行；有新内容时生成 Issue，并更新 `.monitor_state/` 与 `monitor/subscriptions.yml`。
+
+## 本地调试
+
+```bash
+python -m venv .venv && .venv/Scripts/activate      # Linux/macOS: source .venv/bin/activate
+pip install -r requirements-action.txt
+
+# 检查全部配置（含订阅清单）
+python scripts/action_monitor.py --config monitor --dry-run
+# 单个任务
+python scripts/action_monitor.py --config monitor/subscriptions.yml --dry-run
+# 添加订阅（本地）
+python scripts/add_subscription.py --url https://example.com/feed.xml --type rss --name 示例
+```
+
+本地无 `GITHUB_TOKEN` / webhook 时，通知内容直接打印到日志。
+
+## 注意事项
+
+- GitHub 的 `schedule` 最小间隔 5 分钟，实际可能延迟数分钟；仓库 60 天无任何提交时定时任务会被自动禁用。
+- 状态提交信息带 `[skip ci]`，`Tests` 工作流已忽略 `.monitor_state/**`。
+- `rsshub.app` 公共实例带 Cloudflare 校验，GitHub Actions 服务器 IP 大概率会收到 403，此时依靠内置的
+  B 站接口回退，或配置 `RSSHUB_BASE` 使用自建实例。
+- `page` 模式对含大量广告/时间戳的页面可能偏敏感，建议配合 `selector` 缩小区域或 `ignore` 去噪；
+  `links` 模式通常更适合新闻列表页。
