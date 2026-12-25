@@ -20,8 +20,7 @@
     "https://www.szhgh.com/Article/opinion/xuezhe/2026-09-08/413313.html",
     "https://www.szhgh.com/Article/opinion/zatan/2026-08-10/411256.html",
     "https://www.szhgh.com/Article/opinion/zatan/2026-08-03/410873.html",
-    "https://www.szhgh.com/Article/opinion/xuezhe/2026-08-02/410791.html",
-    "https://www.szhgh.com/Article/opinion/xuezhe/2026-12-25/419951.html"
+    "https://www.szhgh.com/Article/opinion/xuezhe/2026-08-02/410791.html"
   ],
   "records": {
     "https://www.szhgh.com/Article/opinion/zatan/2026-12-07/418867.html": {
@@ -156,16 +155,9 @@
       "date": "2026-08-02",
       "category": "学者观点",
       "summary": "当今思想理论界几乎所有的马克思主义基本原理都受到质疑和否定。"
-    },
-    "https://www.szhgh.com/Article/opinion/xuezhe/2026-12-25/419951.html": {
-      "title": "郝贵生：“私自阅看有严重政治问题的书籍”算错误和罪行吗？",
-      "url": "https://www.szhgh.com/Article/opinion/xuezhe/2026-12-25/419951.html",
-      "date": "2026-12-25",
-      "category": "学者观点",
-      "summary": "给一本书定性为严重政治问题需要站在正确的立场上。"
     }
   },
-  "last_hash": "6b75c2623cd6513c1dc32cfda2ee052cc65c185a0c04f1544737962925a43d9e",
-  "last_run": "2026-12-25T12:52:51+08:00",
-  "last_count": 20
+  "last_hash": "b5586997db7d47542e143c06db68f91534d203efa2e74017d739c8264d742d3a",
+  "last_run": "2026-12-25T16:10:37+08:00",
+  "last_count": 19
 }
