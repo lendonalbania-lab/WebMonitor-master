@@ -149,19 +149,86 @@ detail:
 - 下钻只作用于「本次新增」的条目，只修改通知副本，不会把详情写进状态文件；单条失败只记日志。
 - 两个搜索任务的配置已启用该下钻；订阅清单里的任务默认不启用。
 
-## 通知通道
+## 通知通道（Webhook 第一时间推送）
 
-工作流默认把新内容写成 **GitHub Issue**（使用内置 `GITHUB_TOKEN`，无需配置）。
-此外可选配以下 Secrets（仓库 Settings → Secrets and variables → Actions）：
+默认会把新内容写成 **GitHub Issue**（用内置 `GITHUB_TOKEN`，无需配置）。
+要让变化「第一时间」推到你自己的渠道，配置一个 **Webhook** 即可：检测到新内容的同一次运行内立即 POST 出去。
+
+### 1) 设置（30 秒）
+
+仓库 **Settings → Secrets and variables → Actions**：
+
+- **Secrets** 新增 `WEBHOOK_URL` = 你的机器人 / 服务地址（必填）
+- **Variables**（可选）`WEBHOOK_TYPE` = 指定类型；**不填则按域名自动识别**
+- **Variables**（可选）`DISABLE_GITHUB_ISSUE` = `true`，则不再创建 Issue，只发 Webhook
+
+设置后点一次 **Run workflow**（或等下一次定时）即可生效。
+
+### 2) 支持的类型（自动识别）
+
+| `WEBHOOK_TYPE` | 地址特征 | 说明 |
+| --- | --- | --- |
+| `generic` | 其它 | 自定义 JSON：`{"title","content","items"}`，对接你自己的服务 |
+| `wecom` | `qyapi.weixin.qq.com` | 企业微信群机器人（markdown） |
+| `feishu` | `open.feishu.cn` | 飞书自定义机器人（交互卡片） |
+| `dingtalk` | `oapi.dingtalk.com` | 钉钉（也可用 `DINGTALK_WEBHOOK`/`DINGTALK_SECRET`） |
+| `slack` | `hooks.slack.com` | Slack Incoming Webhook |
+| `discord` | `discord.com/api/webhooks` | Discord Webhook |
+| `serverchan` | `sctapi.ftqq.com` | Server酱（SendKey） |
+| `pushplus` | `pushplus` | PushPlus 推送加 |
+| `bark` | `api.day.app` | Bark（iOS） |
+
+常见获取方式：
+
+- **企业微信**：群 → 群机器人 → 添加 → 复制 Webhook 地址 → 存为 `WEBHOOK_URL`
+- **飞书**：群 → 设置 → 群机器人 → 自定义机器人 → 复制 Webhook
+- **Bark**：`https://api.day.app/你的Key` → 存为 `WEBHOOK_URL`（标题/正文自动带上）
+- **Server酱**：`https://sctapi.ftqq.com/你的SendKey.send`
+- **自建服务**：接收 `{"title","content","items"}` 的任意 HTTP 端点
+
+### 3) 自建服务接收示例（generic）
+
+推送体示例：
+
+```json
+{
+  "title": "【某博客】新增 1 条",
+  "content": "1. 文章标题\n   2026-12-27\n   https://example.com/a.html",
+  "items": [{"title": "文章标题", "url": "https://example.com/a.html", "date": "2026-12-27"}]
+}
+```
+
+服务返回 HTTP 2xx 即视为成功；失败会记警告（不影响其它通道）。
+
+### 4) 关于「第一时间」的真实延迟
+
+- GitHub 的 `schedule` 是**尽力而为**：最小间隔 5 分钟，且低活跃仓库常被延后，**可能十几分钟到几十分钟**。
+- 本仓库已把 cron 调到 GitHub 允许的最快档 `*/5 * * * *`。
+- 想更接近实时，可用**外部定时器**每 5 分钟调用一次 `workflow_dispatch`（工作流已支持），例如：
+
+```bash
+curl -X POST \
+  -H "Authorization: Bearer <你的PAT>" \
+  -H "Accept: application/vnd.github+json" \
+  https://api.github.com/repos/<owner>/<repo>/actions/workflows/monitor.yml/dispatches \
+  -d '{"ref":"main"}'
+```
+
+PAT 需要 `Actions: write` 权限；cron-job.org 或一台常开服务器的 crontab 都可以。
+
+### 5) 其它通道
+
+`DINGTALK_WEBHOOK` / `DINGTALK_SECRET`、GitHub Issue 等仍可同时使用；多个通道互不影响。
+若所有通道都失败，脚本报错退出且不写状态，下一次运行会重试推送。
 
 | Secret / Variable | 说明 |
 | --- | --- |
+| `WEBHOOK_URL` | Webhook 地址（企业微信/飞书/钉钉/Slack/Discord/Server酱/PushPlus/Bark/自定义） |
+| `WEBHOOK_TYPE`（Variable） | 强制指定 Webhook 类型；留空自动识别 |
+| `DISABLE_GITHUB_ISSUE`（Variable） | 设为 `true` 时不创建 Issue |
 | `DINGTALK_WEBHOOK` | 钉钉机器人 Webhook 地址，发送 Markdown 消息 |
 | `DINGTALK_SECRET` | 钉钉机器人“加签”密钥（开启了加签才需要） |
-| `WEBHOOK_URL` | 通用 Webhook，POST JSON：`{"title": "...", "content": "...", "items": [...]}` |
 | `RSSHUB_BASE`（Variable） | 自建 RSSHub 地址，如 `https://rsshub.example.com`，用于替换 rsshub.app |
-
-多个通道可同时配置互不影响；若所有通道都失败，脚本报错退出且不写状态，下一次运行会重试推送。
 
 ## 启用步骤
 

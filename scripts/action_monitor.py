@@ -386,6 +386,12 @@ def run_page_mode(cfg, args, html, state_path, source="page"):
             }
         ]
 
+    if to_notify:
+        title = "【{}】{}".format(cfg["name"], "首次基线（页面）" if first_run else "页面发生变化")
+        msg = render_items(cfg, to_notify)
+        channels = dispatch_notifications(cfg, title, msg, to_notify)
+        logger.info("已通知通道: %s", channels)
+
     state.update(
         {
             "id": cfg["id"],
@@ -769,28 +775,98 @@ def notify_dingtalk(title, content):
     return True
 
 
+def _detect_webhook_type(url):
+    """根据 Webhook 域名自动推断常见机器人类型。"""
+    host = urllib.parse.urlparse(url).netloc.lower()
+    rules = (
+        ("wecom", ("qyapi.weixin.qq.com",)),
+        ("feishu", ("open.feishu.cn", "open.larksuite.com", "larksuite.com")),
+        ("dingtalk", ("oapi.dingtalk.com",)),
+        ("slack", ("hooks.slack.com",)),
+        ("discord", ("discord.com", "discordapp.com")),
+        ("serverchan", ("sctapi.ftqq.com", "sc.ftqq.com")),
+        ("pushplus", ("pushplus",)),
+        ("bark", ("api.day.app",)),
+    )
+    for name, hosts in rules:
+        if any(h in host for h in hosts):
+            return name
+    return "generic"
+
+
 def notify_webhook(title, content, new_items):
-    url = os.environ.get("WEBHOOK_URL")
+    """
+    通用 Webhook。默认自动按域名识别企业微信/飞书/钉钉/Slack/Discord/Server酱/PushPlus/Bark，
+    也可用环境变量 WEBHOOK_TYPE 强制指定（generic/wecom/feishu/dingtalk/slack/discord/serverchan/pushplus/bark）。
+    generic 会 POST 自定义 JSON：{"title","content","items"}，可对接你自己的服务。
+    """
+    url = (os.environ.get("WEBHOOK_URL") or "").strip()
     if not url:
         return False
-    resp = requests.post(
-        url,
-        json={"title": title, "content": content, "items": new_items},
-        timeout=15,
-    )
+    wtype = (os.environ.get("WEBHOOK_TYPE") or "").strip().lower() or _detect_webhook_type(url)
+    markdown = "**{}**\n\n{}".format(title, content)
+
+    if wtype == "wecom":
+        payload = {"msgtype": "markdown", "markdown": {"content": markdown}}
+    elif wtype == "feishu":
+        payload = {
+            "msg_type": "interactive",
+            "card": {
+                "header": {"title": {"tag": "plain_text", "content": title}},
+                "elements": [{"tag": "div", "text": {"tag": "lark_md", "content": content}}],
+            },
+        }
+    elif wtype == "dingtalk":
+        payload = {"msgtype": "markdown", "markdown": {"title": title, "text": markdown}}
+    elif wtype == "slack":
+        payload = {"text": "*{}*\n\n{}".format(title, content)}
+    elif wtype == "discord":
+        payload = {"content": ("**{}**\n\n{}".format(title, content))[:1900]}
+    elif wtype == "serverchan":
+        resp = requests.post(url, data={"title": title, "desp": content.replace("\n", "\n\n")}, timeout=15)
+        if resp.status_code >= 300:
+            raise RuntimeError("Server酱通知失败: {} {}".format(resp.status_code, resp.text[:200]))
+        try:
+            if resp.json().get("code", 0) not in (0, None):
+                raise RuntimeError("Server酱通知失败: {}".format(resp.text[:200]))
+        except ValueError:
+            pass
+        return True
+    elif wtype == "pushplus":
+        payload = {"title": title, "content": content, "template": "markdown"}
+    elif wtype == "bark":
+        payload = {"title": title, "body": content}
+    else:  # generic
+        payload = {"title": title, "content": content, "items": new_items}
+
+    resp = requests.post(url, json=payload, timeout=15)
     if resp.status_code >= 300:
-        raise RuntimeError("Webhook 通知失败: {} {}".format(resp.status_code, resp.text[:200]))
+        raise RuntimeError("Webhook({}) 通知失败: {} {}".format(wtype, resp.status_code, resp.text[:200]))
+
+    # 常见机器人用 200 返回错误码，需要检查
+    if wtype in ("wecom", "feishu", "discord", "dingtalk", "pushplus"):
+        try:
+            data = resp.json()
+        except ValueError:
+            data = None
+        if isinstance(data, dict):
+            code = data.get("errcode", data.get("code", data.get("StatusCode", 0)))
+            if code not in (0, None):
+                raise RuntimeError("Webhook({}) 返回错误: {}".format(wtype, resp.text[:200]))
+    logger.info("Webhook(%s) 已发送", wtype)
     return True
 
 
 def dispatch_notifications(cfg, title, content, new_items):
     errors = []
     sent = []
-    channels = (
+    channels = [
         ("github_issue", lambda: notify_github_issue(cfg, title, content, new_items)),
         ("dingtalk", lambda: notify_dingtalk(title, content)),
         ("webhook", lambda: notify_webhook(title, content, new_items)),
-    )
+    ]
+    if (os.environ.get("DISABLE_GITHUB_ISSUE") or "").strip().lower() in ("1", "true", "yes", "on"):
+        channels = [c for c in channels if c[0] != "github_issue"]
     for name, fn in channels:
         try:
             if fn():

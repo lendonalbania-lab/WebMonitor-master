@@ -3,8 +3,8 @@ name: 'WebMonitor: 网址与 RSS 监控'
 # 定时巡检 + 手动触发（可在网页上直接添加网址 / RSS）
 on:
   schedule:
-    # 每 20 分钟检查一次（GitHub 定时任务在高峰期可能延迟数分钟）
-    - cron: '*/20 * * * *'
+    # GitHub 定时最小间隔为 5 分钟（实际可能延迟数分钟到数十分钟）
+    - cron: '*/5 * * * *'
   workflow_dispatch:
     inputs:
       notify_first_run:
@@ -81,6 +81,8 @@ jobs:
           DINGTALK_WEBHOOK: ${{ secrets.DINGTALK_WEBHOOK }}
           DINGTALK_SECRET: ${{ secrets.DINGTALK_SECRET }}
           WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
+          WEBHOOK_TYPE: ${{ vars.WEBHOOK_TYPE }}
+          DISABLE_GITHUB_ISSUE: ${{ vars.DISABLE_GITHUB_ISSUE }}
         run: |
           extra=""
           if [ "${{ inputs.notify_first_run }}" = "true" ]; then
