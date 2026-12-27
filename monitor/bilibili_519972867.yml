@@ -14,6 +14,11 @@ headers:
 timeout: 25
 retries: 2
 
+# 该数据源依赖第三方（公共 RSSHub / B 站匿名接口），容易被 Cloudflare / -352 风控拦截。
+# 标记为可选：抓取失败只记录警告，不会让整条工作流失败。
+# 若要稳定监控，请在仓库 Variables 配置 RSSHUB_BASE 指向自建 RSSHub 实例。
+optional: true
+
 state_file: .monitor_state/bilibili-519972867.json
 max_seen: 300
 

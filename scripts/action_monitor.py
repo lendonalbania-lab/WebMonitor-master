@@ -1081,6 +1081,7 @@ def main():
         raise RuntimeError("未找到任何配置文件: {}".format(args.config))
 
     failures = []
+    optional_failures = []
     total_tasks = 0
     for cfg_path in config_paths:
         if not cfg_path.exists():
@@ -1101,10 +1102,21 @@ def main():
             try:
                 run_one(cfg, args)
             except Exception as e:  # noqa: BLE001
-                logger.error("任务 %s 失败: %s", cfg.get("id"), e)
-                failures.append("{}: {}".format(cfg.get("id"), e))
+                if cfg.get("optional"):
+                    # 可选任务（如受平台风控的第三方接口）失败不影响整体结果
+                    logger.warning("可选任务 %s 失败（不影响整体）: %s", cfg.get("id"), e)
+                    optional_failures.append("{}: {}".format(cfg.get("id"), e))
+                else:
+                    logger.error("任务 %s 失败: %s", cfg.get("id"), e)
+                    failures.append("{}: {}".format(cfg.get("id"), e))
 
-    print("完成：共 {} 个任务，失败 {} 个".format(total_tasks, len(failures)))
+    print(
+        "完成：共 {} 个任务，失败 {} 个，可选任务失败 {} 个".format(
+            total_tasks, len(failures), len(optional_failures)
+        )
+    )
+    if optional_failures:
+        logger.warning("可选任务失败（已忽略）：\n  - " + "\n  - ".join(optional_failures))
     if failures:
         raise RuntimeError("部分任务失败：\n  - " + "\n  - ".join(failures))
 

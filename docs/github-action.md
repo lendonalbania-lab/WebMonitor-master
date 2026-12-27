@@ -193,5 +193,7 @@ python scripts/add_subscription.py --url https://example.com/feed.xml --type rss
 - 状态提交信息带 `[skip ci]`，`Tests` 工作流已忽略 `.monitor_state/**`。
 - `rsshub.app` 公共实例带 Cloudflare 校验，GitHub Actions 服务器 IP 大概率会收到 403，此时依靠内置的
   B 站接口回退，或配置 `RSSHUB_BASE` 使用自建实例。
+- B 站任务（`monitor/bilibili_519972867.yml`）已标记 `optional: true`：公共 RSSHub 镜像与 B 站匿名接口
+  经常触发 `-352` 风控，抓取失败只记警告、**不会让整条工作流失败**；要稳定监控请配置 `RSSHUB_BASE`。
 - `page` 模式对含大量广告/时间戳的页面可能偏敏感，建议配合 `selector` 缩小区域或 `ignore` 去噪；
   `links` 模式通常更适合新闻列表页。
