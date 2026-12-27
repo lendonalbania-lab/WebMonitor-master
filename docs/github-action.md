@@ -230,6 +230,50 @@ PAT 需要 `Actions: write` 权限；cron-job.org 或一台常开服务器的 cr
 | `DINGTALK_SECRET` | 钉钉机器人“加签”密钥（开启了加签才需要） |
 | `RSSHUB_BASE`（Variable） | 自建 RSSHub 地址，如 `https://rsshub.example.com`，用于替换 rsshub.app |
 
+## AI 解读变化（可选）
+
+检测到变化时，可让大模型对「变化了什么、关键点是什么、可能意味着什么」生成一段中文解读，一并写进通知
+（Webhook / Issue）。使用任意 **OpenAI 兼容**接口（DeepSeek、OpenAI、Moonshot 等均可）。
+
+### 1) 配置
+
+**Settings → Secrets and variables → Actions**：
+
+| 名称 | 类型 | 说明 |
+| --- | --- | --- |
+| `AI_API_KEY` | Secret | 大模型 API Key（必填才启用） |
+| `AI_BASE_URL` | Variable | 接口地址，默认 `https://api.openai.com/v1`；DeepSeek 用 `https://api.deepseek.com/v1` |
+| `AI_MODEL` | Variable | 模型名，默认 `gpt-4o-mini`；DeepSeek 用 `deepseek-chat` |
+| `AI_ANALYZE` | Variable | 设为 `true` 时对所有任务启用；否则只在配置了 `ai: true` 的任务启用 |
+
+### 2) 按任务启用（可选，控制成本）
+
+在 `monitor/subscriptions.yml` 的某条订阅下加：
+
+```yaml
+  - name: 某新闻列表
+    url: https://example.com/news
+    type: links
+    ai: true
+```
+
+也可以写成对象，自定义提示词/长度/模型：
+
+```yaml
+    ai:
+      enabled: true
+      model: deepseek-chat
+      max_chars: 4000
+      prompt: "你是时政分析助手，请用中文概括新增内容并指出重点。"
+```
+
+### 3) 行为说明
+
+- 只在**有变化且准备通知**时调用 AI，无变化不产生费用；
+- AI 调用失败只记警告，**不影响原有通知**（不会被 AI 卡住）；
+- 解读会以 `—— AI 解读 ——` 段落附在通知正文末尾；
+- `page` 模式会把变化前后内容与 diff 一起交给模型；`rss/links/list` 模式会把新增条目交给模型概括。
+
 ## 启用步骤
 
 1. 把本仓库推送到 GitHub（包含 `.github/workflows/`、`monitor/`、`scripts/`、`requirements-action.txt`、`.monitor_state/`）。

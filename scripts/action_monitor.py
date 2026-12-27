@@ -389,6 +389,12 @@ def run_page_mode(cfg, args, html, state_path, source="page"):
     if to_notify:
         title = "【{}】{}".format(cfg["name"], "首次基线（页面）" if first_run else "页面发生变化")
         msg = render_items(cfg, to_notify)
+        if ai_enabled(cfg):
+            try:
+                ai_text = ai_analyze_page(cfg, old_content or "", content, to_notify[0].get("summary", ""))
+                msg = with_ai_section(msg, ai_text)
+            except Exception as e:  # noqa: BLE001
+                logger.warning("AI 解读失败（忽略，不影响通知）: %r", e)
         channels = dispatch_notifications(cfg, title, msg, to_notify)
         logger.info("已通知通道: %s", channels)
 
@@ -857,6 +863,100 @@ def notify_webhook(title, content, new_items):
     return True
 
 
+# --------------------------------------------------------------------------- #
+# AI 解读（可选）：调用 OpenAI 兼容接口，对“变化”做总结/论述
+# --------------------------------------------------------------------------- #
+def ai_enabled(cfg):
+    key = os.environ.get("AI_API_KEY") or os.environ.get("OPENAI_API_KEY")
+    if not key:
+        return False
+    flag = cfg.get("ai")
+    if isinstance(flag, dict):
+        return bool(flag.get("enabled", True))
+    if flag is not None:
+        return bool(flag)
+    return (os.environ.get("AI_ANALYZE") or "").strip().lower() in ("1", "true", "yes", "on")
+
+
+def _ai_chat(cfg, messages):
+    key = os.environ.get("AI_API_KEY") or os.environ.get("OPENAI_API_KEY")
+    base = (os.environ.get("AI_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
+    ai_cfg = cfg.get("ai") if isinstance(cfg.get("ai"), dict) else {}
+    model = ai_cfg.get("model") or os.environ.get("AI_MODEL") or "gpt-4o-mini"
+    timeout = int(ai_cfg.get("timeout", 60))
+    resp = requests.post(
+        base + "/chat/completions",
+        headers={"Authorization": "Bearer {}".format(key), "Content-Type": "application/json"},
+        json={"model": model, "messages": messages, "temperature": 0.3},
+        timeout=timeout,
+    )
+    if resp.status_code >= 300:
+        raise RuntimeError("AI 接口失败: {} {}".format(resp.status_code, resp.text[:300]))
+    data = resp.json()
+    choices = data.get("choices") or []
+    if not choices:
+        raise RuntimeError("AI 接口返回异常: {}".format(str(data)[:300]))
+    return (choices[0].get("message", {}).get("content") or "").strip()
+
+
+AI_SYSTEM = (
+    "你是专业的网页变更分析助手。请用简体中文，客观、简洁地说明变化："
+    "1) 发生了什么变化；2) 关键新增/删除/修改的信息点；3) 可能的含义或影响。"
+    "不要编造原文没有的事实，控制在 250 字以内。"
+)
+
+
+def ai_analyze_page(cfg, old_text, new_text, diff_text):
+    ai_cfg = cfg.get("ai") if isinstance(cfg.get("ai"), dict) else {}
+    limit = int(ai_cfg.get("max_chars", 6000))
+    user = (
+        "监控名称：{name}\n地址：{url}\n\n"
+        "【变化前内容】\n{old}\n\n"
+        "【变化后内容】\n{new}\n\n"
+        "【差异片段】\n{diff}\n\n"
+        "请分析这次网页变化。"
+    ).format(
+        name=cfg.get("name", cfg["id"]),
+        url=cfg["url"],
+        old=(old_text or "")[:limit],
+        new=(new_text or "")[:limit],
+        diff=(diff_text or "")[:limit],
+    )
+    system = ai_cfg.get("prompt") or AI_SYSTEM
+    return _ai_chat(cfg, [{"role": "system", "content": system}, {"role": "user", "content": user}])
+
+
+def ai_analyze_items(cfg, items):
+    ai_cfg = cfg.get("ai") if isinstance(cfg.get("ai"), dict) else {}
+    limit = int(ai_cfg.get("max_chars", 6000))
+    rows = []
+    for it in items[:20]:
+        rows.append(
+            "- 标题：{}\n  时间：{}\n  链接：{}\n  摘要：{}".format(
+                it.get("title", ""),
+                it.get("date", ""),
+                it.get("url", ""),
+                (it.get("summary") or "")[:300],
+            )
+        )
+    user = (
+        "监控名称：{name}\n地址：{url}\n\n【本次新增/变化内容】\n{rows}\n\n"
+        "请概括这些新内容的主题、要点与可能的意义。"
+    ).format(
+        name=cfg.get("name", cfg["id"]),
+        url=cfg["url"],
+        rows="\n".join(rows)[:limit],
+    )
+    system = ai_cfg.get("prompt") or AI_SYSTEM
+    return _ai_chat(cfg, [{"role": "system", "content": system}, {"role": "user", "content": user}])
+
+
+def with_ai_section(content, ai_text):
+    if not ai_text:
+        return content
+    return "{}\n\n—— AI 解读 ——\n{}".format(content, ai_text)
+
+
 def dispatch_notifications(cfg, title, content, new_items):
     errors = []
     sent = []
@@ -1013,6 +1113,12 @@ def run_incremental_mode(cfg, args, items, state_path, source=""):
             cfg["name"], len(to_notify), "（首次运行基线）" if first_run else ""
         )
         content = render_items(cfg, to_notify)
+        if ai_enabled(cfg):
+            try:
+                ai_text = ai_analyze_items(cfg, to_notify)
+                content = with_ai_section(content, ai_text)
+            except Exception as e:  # noqa: BLE001
+                logger.warning("AI 解读失败（忽略，不影响通知）: %r", e)
         channels = dispatch_notifications(cfg, title, content, to_notify)
         logger.info("已通知通道: %s", channels)
 

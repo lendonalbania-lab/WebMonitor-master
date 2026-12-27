@@ -83,6 +83,11 @@ jobs:
           WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
           WEBHOOK_TYPE: ${{ vars.WEBHOOK_TYPE }}
           DISABLE_GITHUB_ISSUE: ${{ vars.DISABLE_GITHUB_ISSUE }}
+          # 可选：AI 解读（OpenAI 兼容接口，如 DeepSeek / OpenAI / Moonshot）
+          AI_API_KEY: ${{ secrets.AI_API_KEY }}
+          AI_BASE_URL: ${{ vars.AI_BASE_URL }}
+          AI_MODEL: ${{ vars.AI_MODEL }}
+          AI_ANALYZE: ${{ vars.AI_ANALYZE }}
         run: |
           extra=""
           if [ "${{ inputs.notify_first_run }}" = "true" ]; then
