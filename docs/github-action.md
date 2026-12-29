@@ -65,7 +65,6 @@ subscriptions:
 | `monitor/szhgh_tianjin.yml` | 红歌会网“天津”搜索结果 | `https://www.szhgh.com/e/search/result/?searchid=5269` | 搜索结果第 1 页按发布时间倒序，新增条目即新文章 |
 | `monitor/szhgh_haiguisheng.yml` | 红歌会网“郝贵生”搜索结果 | `https://www.szhgh.com/e/search/result/?searchid=352` | 同上，模板与选择器一致 |
 | `monitor/mzfxw_haiguisheng.yml` | 民族复兴网“郝贵生”搜索 | `https://m.mzfxw.com/search` | **POST 表单**搜索（自动获取 `_token`），解析 `li.item-article` |
-| `monitor/bilibili_519972867.yml` | 红歌会网 B 站动态 | `https://rsshub.app/bilibili/user/dynamic/519972867` | RSS 模式；RSSHub 公共实例被 Cloudflare 拦截时自动回退到 B 站用户动态接口 |
 
 > 工作流遍历 `monitor/*.yml` 逐个执行，互不影响；某个任务失败不会阻止其它任务，但本次工作流最终会标记失败。
 
@@ -139,7 +138,7 @@ fields:
 1. 请求 RSS 地址（如设置了仓库变量 `RSSHUB_BASE` 会自动替换 rsshub.app 域名）。
 2. feedparser 解析，按条目 `id`（guid）增量比对。
 3. 若 RSSHub 返回 403（公共实例的 Cloudflare 校验在数据中心 IP 上很常见）或解析为空，
-   自动回退到配置中的 `fallback`（`bilibili_space`：B 站「用户动态」接口）。
+   若配置了 `fallback` 会尝试回退数据源（内置 `bilibili_space`：B 站「用户动态」接口，仅作能力保留）。
 4. 回退源同样以 `id` 为唯一标识，RSS 与回退源之间切换不会重复推送。
 
 ### 单值模式（`mode: single`，可选）
@@ -360,9 +359,8 @@ python scripts/add_subscription.py --url https://example.com/feed.xml --type rss
 
 - GitHub 的 `schedule` 最小间隔 5 分钟，实际可能延迟数分钟；仓库 60 天无任何提交时定时任务会被自动禁用。
 - 状态提交信息带 `[skip ci]`，`Tests` 工作流已忽略 `.monitor_state/**`。
-- `rsshub.app` 公共实例带 Cloudflare 校验，GitHub Actions 服务器 IP 大概率会收到 403，此时依靠内置的
-  B 站接口回退，或配置 `RSSHUB_BASE` 使用自建实例。
-- B 站任务（`monitor/bilibili_519972867.yml`）已标记 `optional: true`：公共 RSSHub 镜像与 B 站匿名接口
-  经常触发 `-352` 风控，抓取失败只记警告、**不会让整条工作流失败**；要稳定监控请配置 `RSSHUB_BASE`。
+- `rsshub.app` 公共实例带 Cloudflare 校验，GitHub Actions 服务器 IP 大概率会收到 403；若要用 RSSHub，
+  建议配置 `RSSHUB_BASE` 指向自建实例。
+- 单个易失效的数据源可在其配置里加 `optional: true`：抓取失败只记警告、**不会让整条工作流失败**。
 - `page` 模式对含大量广告/时间戳的页面可能偏敏感，建议配合 `selector` 缩小区域或 `ignore` 去噪；
   `links` 模式通常更适合新闻列表页。
