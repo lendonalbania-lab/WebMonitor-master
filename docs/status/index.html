@@ -6,22 +6,16 @@
 <meta http-equiv="refresh" content="300">
 <title>WebMonitor 监控面板</title>
 <style>
-  :root{
-    --bg:#0f1115; --panel:#171a21; --panel2:#1e222b; --text:#e6e8ee; --muted:#8b93a7;
-    --accent:#4f8cff; --ok:#3ddc97; --warn:#ffb454; --line:#2a2f3a;
-  }
+  :root{--bg:#0f1115;--panel:#171a21;--panel2:#1e222b;--text:#e6e8ee;--muted:#8b93a7;--accent:#4f8cff;--ok:#3ddc97;--warn:#ffb454;--line:#2a2f3a;}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","PingFang SC","Microsoft YaHei",sans-serif}
-  a{color:var(--accent);text-decoration:none}
-  a:hover{text-decoration:underline}
+  a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
   header{padding:22px 20px 10px;max-width:1200px;margin:0 auto}
-  h1{margin:0;font-size:22px;letter-spacing:.5px}
-  .sub{color:var(--muted);font-size:13px;margin-top:6px}
+  h1{margin:0;font-size:22px;letter-spacing:.5px}.sub{color:var(--muted);font-size:13px;margin-top:6px}
   .wrap{max-width:1200px;margin:0 auto;padding:10px 20px 60px}
   .stats{display:flex;gap:14px;flex-wrap:wrap;margin:16px 0 20px}
-  .stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 18px;min-width:130px}
-  .stat b{display:block;font-size:22px}
-  .stat span{color:var(--muted);font-size:12px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 18px;min-width:120px}
+  .stat b{display:block;font-size:22px}.stat span{color:var(--muted);font-size:12px}
   .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
   input[type=search]{flex:1;min-width:220px;background:var(--panel);border:1px solid var(--line);color:var(--text);padding:9px 12px;border-radius:10px;outline:none}
   input[type=search]:focus{border-color:var(--accent)}
@@ -34,125 +28,116 @@
   .card .name{font-weight:600;font-size:15px}
   .badge{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--panel2);color:var(--muted);border:1px solid var(--line);white-space:nowrap}
   .badge.mode{color:#a9c4ff}
+  .badge.own{color:#8ef0c0;border-color:rgba(61,220,151,.4);background:rgba(61,220,151,.12)}
+  .badge.other{color:#ffc98a;border-color:rgba(255,180,84,.35);background:rgba(255,180,84,.10)}
   .meta{color:var(--muted);font-size:12px;display:flex;gap:10px;flex-wrap:wrap}
   .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:5px;vertical-align:middle}
   .items{list-style:none;margin:4px 0 0;padding:0;border-top:1px dashed var(--line)}
   .items li{padding:6px 0;border-bottom:1px dashed var(--line);font-size:13px}
-  .items li:last-child{border-bottom:0}
-  .items .d{color:var(--muted);font-size:11px;margin-left:6px}
+  .items li:last-child{border-bottom:0}.items .d{color:var(--muted);font-size:11px;margin-left:6px}
   .empty{color:var(--muted);font-size:13px;padding:10px 0}
   .archive{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 18px 16px}
   .archive h3{margin:14px 0 6px;font-size:15px}
   .year{color:var(--muted);font-size:13px;font-weight:600;margin:16px 0 6px;border-bottom:1px solid var(--line);padding-bottom:4px}
-  .entry{display:flex;gap:12px;padding:8px 0;border-bottom:1px dashed var(--line);align-items:baseline}
+  .entry{display:flex;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line);align-items:baseline;flex-wrap:wrap}
   .entry:last-child{border-bottom:0}
-  .entry .date{color:var(--muted);font-family:ui-monospace,Consolas,monospace;font-size:12px;white-space:nowrap;min-width:88px}
-  .entry .t{flex:1}
-  .entry .src{font-size:11px;color:#a9c4ff;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:1px 8px;white-space:nowrap}
+  .entry .date{color:var(--muted);font-family:ui-monospace,Consolas,monospace;font-size:12px;white-space:nowrap;min-width:86px}
+  .entry .t{flex:1;min-width:220px}
+  .entry .who{font-size:11px;color:var(--muted)}
   footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
-  @media(prefers-color-scheme:light){
-    :root{--bg:#f5f7fb;--panel:#fff;--panel2:#f0f3f9;--text:#1a1f2b;--muted:#667085;--line:#e3e8f0;--accent:#2563eb}
-  }
+  @media(prefers-color-scheme:light){:root{--bg:#f5f7fb;--panel:#fff;--panel2:#f0f3f9;--text:#1a1f2b;--muted:#667085;--line:#e3e8f0;--accent:#2563eb}}
 </style>
 </head>
 <body>
 <header>
   <h1>WebMonitor 监控面板</h1>
-  <div class="sub">监控任务状态 + 人物文章归档 · 每 5 分钟自动刷新 · 生成于 <span id="generated"></span></div>
+  <div class="sub">监控任务状态 + 人物文章归档（本人 / 他人）· 每 5 分钟自动刷新 · 生成于 <span id="generated"></span></div>
 </header>
 <div class="wrap">
   <div class="stats" id="stats"></div>
   <div class="controls">
-    <input type="search" id="q" placeholder="搜索标题 / 来源 / 关键词…">
+    <input type="search" id="q" placeholder="搜索标题 / 作者 / 来源 / 关键词…">
     <div id="chips" style="display:flex;gap:8px;flex-wrap:wrap"></div>
   </div>
-
   <h2>监控任务</h2>
   <div class="grid" id="tasks"></div>
-
   <h2>人物归档</h2>
   <div id="archives"></div>
 </div>
 <footer>由 WebMonitor GitHub Action 自动生成 · 数据来自 .monitor_state（含 archive_*.json）</footer>
-
 <script>
-const DATA = {"generated": "2026-12-29 22:10:21", "tasks": [{"id": "mzfxw-haiguisheng", "name": "民族复兴网“郝贵生”搜索", "mode": "list", "url": "https://m.mzfxw.com/search", "last_run": "2026-12-29T21:52:40+08:00", "last_count": 9, "latest": [{"title": "郝贵生 ：关于无产阶级政党及其自身建设的几个理论问题", "url": "https://m.mzfxw.com/articles/200529.html", "date": "2026-06-23"}, {"title": "郝贵生 ：纪念党的生日全党应该深入学习和研究《共产党宣言》", "url": "https://m.mzfxw.com/articles/200542.html", "date": "2026-06-24"}, {"title": "郝贵生 ：评郭继承教授歪曲马克思主义和中国传统文化的本质特征", "url": "https://m.mzfxw.com/articles/201153.html", "date": "2026-07-23"}, {"title": "郝贵生 ：“共产党的哲学就是斗争哲学”何错之有?", "url": "https://m.mzfxw.com/articles/201390.html", "date": "2026-08-02"}, {"title": "郝贵生 ：谈谈毛主席的“取其精华，去其糟粕”思想", "url": "https://m.mzfxw.com/articles/202265.html", "date": "2026-09-08"}, {"title": "郝贵生 ：为什么把毛主席八大二次会议讲话 排除于《建国以来毛泽东文稿》？", "url": "https://m.mzfxw.com/articles/203089.html", "date": "2026-10-14"}]}, {"id": "szhgh-haiguisheng", "name": "红歌会网“郝贵生”搜索结果", "mode": "list", "url": "https://www.szhgh.com/e/search/result/?searchid=352", "last_run": "2026-12-25T23:39:50+08:00", "last_count": 20, "latest": [{"title": "郝贵生​​​​​​​：“共产党的哲学就是斗争哲学”何错之有？", "url": "https://www.szhgh.com/Article/opinion/xuezhe/2026-08-01/410744.html", "date": "2026-08-01"}, {"title": "郝贵生:共产党哲学是斗争哲学", "url": "https://www.szhgh.com/Article/opinion/xuezhe/2026-08-02/410791.html", "date": "2026-08-02"}, {"title": "这帮书斋学者，偷改马克思主义的“骨架”，看郝贵生教授是如何反驳这些“书斋学者”的", "url": "https://www.szhgh.com/Article/opinion/zatan/2026-08-03/410873.html", "date": "2026-08-03"}, {"title": "别睡死| 把那杆秤挂回原处：读郝贵生教授一文有感", "url": "https://www.szhgh.com/Article/opinion/zatan/2026-08-10/411256.html", "date": "2026-08-10"}, {"title": "郝贵生​​​​​​​：谈谈毛主席的“取其精华，去其糟粕”思想——纪念毛主席逝世50周年", "url": "https://www.szhgh.com/Article/opinion/xuezhe/2026-09-08/413313.html", "date": "2026-09-08"}, {"title": "郝贵生：关于“一分为二”的几个问题——纪念毛主席逝世50周年", "url": "https://www.szhgh.com/Article/opinion/xuezhe/2026-09-11/413604.html", "date": "2026-09-12"}]}, {"id": "szhgh-tianjin", "name": "红歌会网“天津”搜索结果", "mode": "list", "url": "https://www.szhgh.com/e/search/result/?searchid=5269", "last_run": "2026-12-24T11:12:09+08:00", "last_count": 20, "latest": [{"title": "天津市委：坚决拥护党中央决定", "url": "https://www.szhgh.com/Article/news/politics/2025-09-05/385691.html", "date": "2025-09-05"}, {"title": "天津市委：坚决拥护党中央决定", "url": "https://www.szhgh.com/Article/news/politics/2025-09-05/385701.html", "date": "2025-09-05"}, {"title": "严海蓉：从天津到天安门的两场盛会，终结了西方对“一带一路”的论断", "url": "https://www.szhgh.com/Article/opinion/xuezhe/2025-09-06/385763.html", "date": "2025-09-06"}, {"title": "习近平给天津大学全体师生回信", "url": "https://www.szhgh.com/Article/news/leaders/2025-10-02/387990.html", "date": "2025-10-02"}, {"title": "毛泽东主席视察天津大学时，叮嘱了什么？", "url": "https://mzd.szhgh.com/pingshu/2025-10-04/388098.html", "date": "2025-10-05"}, {"title": "张伯礼院士授权，天津中医药大学严正声明", "url": "https://www.szhgh.com/Article/news/politics/2025-10-22/389265.html", "date": "2025-10-21"}]}], "archives": [{"key": "haiguisheng", "title": "郝贵生文章归档", "items": [{"title": "班门弄斧聊党性——郝贵生教授两篇文章读后感", "url": "https://www.szhgh.com/Article/opinion/zatan/2026-12-07/418867.html", "date": "2026-12-07", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "summary": "郝贵生教授这两篇文章的核心内容，如果用一句话总结，就是那句老话，消灭私有制。"}, {"title": "红歌会纪念毛主席专题讲座| 郝贵生：如何增强共产党人的党性？", "url": "https://www.szhgh.com/Article/notice/202612/418595.html", "date": "2026-12-05", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "summary": "为纪念毛主席诞辰133周年，深入学习和研究毛泽东党建思想，红歌会大讲堂将于本周日再次邀请郝贵生教授作专题讲座。"}, {"title": "郝贵生讲座回放：马克思主义究竟是什么？", "url": "https://www.szhgh.com/Article/opinion/xuezhe/2026-11-24/418131.html", "date": "2026-11-24", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "summary": ""}, {"title": "郝贵生：“党性原则”的核心及基本内容（之二）", "url": "https://www.szhgh.com/Article/opinion/xuezhe/2026-11-21/417978.html", "date": "2026-11-21", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "summary": "党性原则的核心是为共产主义奋斗终身。"}, {"title": "郝贵生:“党性原则”的核心", "url": "https://www.szhgh.com/Article/opinion/xuezhe/2026-11-20/417938.html", "date": "2026-11-21", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "summary": "这个核心内容、根本内容就是为共产主义奋斗终身。"}, {"title": "郝贵生 ：“党性原则”的核心及基本内容 究竟有什么现实意义?", "url": "https://m.mzfxw.com/articles/203874.html", "date": "2026-11-20", "source": "民族复兴网", "task_id": "mzfxw-haiguisheng", "summary": ""}, {"title": "郝贵生 ：“党性原则”的核心及基本内容究竟是什么?", "url": "https://m.mzfxw.com/articles/203866.html", "date": "2026-11-19", "source": "民族复兴网", "task_id": "mzfxw-haiguisheng", "summary": ""}, {"title": "讲座视频| 郝贵生：从东航事件谈社会生活中的“不讲理”现象", "url": "https://www.szhgh.com/Article/opinion/xuezhe/2026-11-08/417182.html", "date": "2026-11-08", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "summary": "视频为启航社会网络大学泽东学院周六例会第165期郝贵生教授《从东航事件谈社会生活中的不讲理现象》讲座现场录制（2026-11-7）"}, {"title": "回放视频| 郝贵生纪念长征胜利90周年专题讲座", "url": "https://www.szhgh.com/Article/red-china/ideal/2026-10-25/416276.html", "date": "2026-10-25", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "summary": "10月24日晚，郝贵生教授做客红歌会大讲堂作专题讲座。互动环节还有两位教授发表精彩感言和体会，内容丰富，发人深省，值得大家一看。"}, {"title": "红歌会网大讲堂预告| 郝贵生纪念长征胜利90周年专题讲座开讲", "url": "https://www.szhgh.com/Article/notice/202610/415926.html", "date": "2026-10-23", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "summary": "九十年后的今天，我们又应该怎样理解新长征，怎样真正继承和发扬长征精神？"}, {"title": "读《郝贵生：长征、长征精神与新长征》一文有感", "url": "https://www.szhgh.com/Article/opinion/zatan/2026-10-20/415966.html", "date": "2026-10-20", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "summary": "郝教授说，长征的本质，是中国共产党在极端困境中寻找出路的一场战略转移。"}, {"title": "郝贵生 ：从东航事件谈谈社会生活中的“不讲理”现象", "url": "https://m.mzfxw.com/articles/203093.html", "date": "2026-10-14", "source": "民族复兴网", "task_id": "mzfxw-haiguisheng", "summary": ""}, {"title": "郝贵生 ：为什么把毛主席八大二次会议讲话 排除于《建国以来毛泽东文稿》？", "url": "https://m.mzfxw.com/articles/203089.html", "date": "2026-10-14", "source": "民族复兴网", "task_id": "mzfxw-haiguisheng", "summary": ""}, {"title": "郝贵生：从东航事件谈谈社会生活中的“不讲理”现象", "url": "https://www.szhgh.com/Article/opinion/xuezhe/2026-10-08/415124.html", "date": "2026-10-08", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "summary": "最近东航事件(指9月28日东方航空公司一乘客要求空姐下跪一事)在网络上闹的沸沸扬扬。"}, {"title": "郝贵生：为什么把毛主席八大二次会议讲话排除于《建国以来毛泽东文稿》？", "url": "https://www.szhgh.com/Article/opinion/xuezhe/2026-10-04/414944.html", "date": "2026-10-04", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "summary": "最要警惕的是前苏联这种自掘坟墓指鹿为马篡改虚无史料的历史虚无内奸叛徒走资派。"}, {"title": "“小康”这个词，郝贵生教授讲明白了", "url": "https://www.szhgh.com/Article/opinion/zatan/2026-09-18/414078.html", "date": "2026-09-18", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "summary": "小康社会这四个字，从老根儿上讲，跟社会主义不是一回事，它的底子是天下为私。"}, {"title": "纪念专题讲座视频| 郝贵生：谈谈毛主席的“取其精华 去其糟粕”思想", "url": "https://www.szhgh.com/Article/opinion/xuezhe/2026-09-14/413743.html", "date": "2026-09-14", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "summary": "马克思主义与中国传统文化究竟是什么关系？"}, {"title": "红歌会讲座预告| 郝贵生：谈毛主席“取其精华去其糟粕”思想", "url": "https://www.szhgh.com/Article/notice/202609/413483.html", "date": "2026-09-13", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "summary": "本周日，红歌会网大讲堂将继续推出纪念毛主席逝世50周年专题讲座第二场，和大家进一步讨论一个近年来在思想理论界越来越受到关注的问题"}, {"title": "郝贵生：关于“一分为二”的几个问题——纪念毛主席逝世50周年", "url": "https://www.szhgh.com/Article/opinion/xuezhe/2026-09-11/413604.html", "date": "2026-09-12", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "summary": "搞清楚一分为二的科学含义，首先必须搞清楚矛盾规律或对立统一规律的来源及其科学含义。"}, {"title": "郝贵生​​​​​​​：谈谈毛主席的“取其精华，去其糟粕”思想——纪念毛主席逝世50周年", "url": "https://www.szhgh.com/Article/opinion/xuezhe/2026-09-08/413313.html", "date": "2026-09-08", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "summary": "当今思想理论界在文化问题上争论的一个焦点就是如何看待马克思主义与中国传统文化的关系。"}, {"title": "郝贵生 ：谈谈毛主席的“取其精华，去其糟粕”思想", "url": "https://m.mzfxw.com/articles/202265.html", "date": "2026-09-08", "source": "民族复兴网", "task_id": "mzfxw-haiguisheng", "summary": ""}, {"title": "别睡死| 把那杆秤挂回原处：读郝贵生教授一文有感", "url": "https://www.szhgh.com/Article/opinion/zatan/2026-08-10/411256.html", "date": "2026-08-10", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "summary": "认识郝贵生教授十几年了，某乡搞红色纪念那会儿离得近，没多唠，但人我认得。"}, {"title": "这帮书斋学者，偷改马克思主义的“骨架”，看郝贵生教授是如何反驳这些“书斋学者”的", "url": "https://www.szhgh.com/Article/opinion/zatan/2026-08-03/410873.html", "date": "2026-08-03", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "summary": "郝贵生教授从哲学的高度解读马列原著，逐条批驳假马克思主义者对马列原著的扭曲。"}, {"title": "郝贵生:共产党哲学是斗争哲学", "url": "https://www.szhgh.com/Article/opinion/xuezhe/2026-08-02/410791.html", "date": "2026-08-02", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "summary": "当今思想理论界几乎所有的马克思主义基本原理都受到质疑和否定。"}, {"title": "郝贵生 ：“共产党的哲学就是斗争哲学”何错之有?", "url": "https://m.mzfxw.com/articles/201390.html", "date": "2026-08-02", "source": "民族复兴网", "task_id": "mzfxw-haiguisheng", "summary": ""}, {"title": "郝贵生​​​​​​​：“共产党的哲学就是斗争哲学”何错之有？", "url": "https://www.szhgh.com/Article/opinion/xuezhe/2026-08-01/410744.html", "date": "2026-08-01", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "summary": "朋友近日给我发来一篇署名乔润松在公众号《砚边论史》中谈马克思辩证法的文章《马恩的辩证法是如何被改造成斗争哲学的》（见附录，简称乔文），要求笔者写一篇评论文章。"}, {"title": "郝贵生 ：评郭继承教授歪曲马克思主义和中国传统文化的本质特征", "url": "https://m.mzfxw.com/articles/201153.html", "date": "2026-07-23", "source": "民族复兴网", "task_id": "mzfxw-haiguisheng", "summary": ""}, {"title": "郝贵生 ：纪念党的生日全党应该深入学习和研究《共产党宣言》", "url": "https://m.mzfxw.com/articles/200542.html", "date": "2026-06-24", "source": "民族复兴网", "task_id": "mzfxw-haiguisheng", "summary": ""}, {"title": "郝贵生 ：关于无产阶级政党及其自身建设的几个理论问题", "url": "https://m.mzfxw.com/articles/200529.html", "date": "2026-06-23", "source": "民族复兴网", "task_id": "mzfxw-haiguisheng", "summary": ""}]}]};
-const state = { source: "all", q: "" };
+const DATA = {"generated": "2026-12-29 22:14:40", "tasks": [{"id": "mzfxw-haiguisheng", "name": "民族复兴网“郝贵生”搜索", "mode": "list", "url": "https://m.mzfxw.com/search", "last_run": "2026-12-29T21:52:40+08:00", "last_count": 9, "latest": [{"title": "郝贵生 ：关于无产阶级政党及其自身建设的几个理论问题", "url": "https://m.mzfxw.com/articles/200529.html", "date": "2026-06-23"}, {"title": "郝贵生 ：纪念党的生日全党应该深入学习和研究《共产党宣言》", "url": "https://m.mzfxw.com/articles/200542.html", "date": "2026-06-24"}, {"title": "郝贵生 ：评郭继承教授歪曲马克思主义和中国传统文化的本质特征", "url": "https://m.mzfxw.com/articles/201153.html", "date": "2026-07-23"}, {"title": "郝贵生 ：“共产党的哲学就是斗争哲学”何错之有?", "url": "https://m.mzfxw.com/articles/201390.html", "date": "2026-08-02"}, {"title": "郝贵生 ：谈谈毛主席的“取其精华，去其糟粕”思想", "url": "https://m.mzfxw.com/articles/202265.html", "date": "2026-09-08"}, {"title": "郝贵生 ：为什么把毛主席八大二次会议讲话 排除于《建国以来毛泽东文稿》？", "url": "https://m.mzfxw.com/articles/203089.html", "date": "2026-10-14"}]}, {"id": "szhgh-haiguisheng", "name": "红歌会网“郝贵生”搜索结果", "mode": "list", "url": "https://www.szhgh.com/e/search/result/?searchid=352", "last_run": "2026-12-25T23:39:50+08:00", "last_count": 20, "latest": [{"title": "郝贵生​​​​​​​：“共产党的哲学就是斗争哲学”何错之有？", "url": "https://www.szhgh.com/Article/opinion/xuezhe/2026-08-01/410744.html", "date": "2026-08-01"}, {"title": "郝贵生:共产党哲学是斗争哲学", "url": "https://www.szhgh.com/Article/opinion/xuezhe/2026-08-02/410791.html", "date": "2026-08-02"}, {"title": "这帮书斋学者，偷改马克思主义的“骨架”，看郝贵生教授是如何反驳这些“书斋学者”的", "url": "https://www.szhgh.com/Article/opinion/zatan/2026-08-03/410873.html", "date": "2026-08-03"}, {"title": "别睡死| 把那杆秤挂回原处：读郝贵生教授一文有感", "url": "https://www.szhgh.com/Article/opinion/zatan/2026-08-10/411256.html", "date": "2026-08-10"}, {"title": "郝贵生​​​​​​​：谈谈毛主席的“取其精华，去其糟粕”思想——纪念毛主席逝世50周年", "url": "https://www.szhgh.com/Article/opinion/xuezhe/2026-09-08/413313.html", "date": "2026-09-08"}, {"title": "郝贵生：关于“一分为二”的几个问题——纪念毛主席逝世50周年", "url": "https://www.szhgh.com/Article/opinion/xuezhe/2026-09-11/413604.html", "date": "2026-09-12"}]}, {"id": "szhgh-tianjin", "name": "红歌会网“天津”搜索结果", "mode": "list", "url": "https://www.szhgh.com/e/search/result/?searchid=5269", "last_run": "2026-12-24T11:12:09+08:00", "last_count": 20, "latest": [{"title": "天津市委：坚决拥护党中央决定", "url": "https://www.szhgh.com/Article/news/politics/2025-09-05/385691.html", "date": "2025-09-05"}, {"title": "天津市委：坚决拥护党中央决定", "url": "https://www.szhgh.com/Article/news/politics/2025-09-05/385701.html", "date": "2025-09-05"}, {"title": "严海蓉：从天津到天安门的两场盛会，终结了西方对“一带一路”的论断", "url": "https://www.szhgh.com/Article/opinion/xuezhe/2025-09-06/385763.html", "date": "2025-09-06"}, {"title": "习近平给天津大学全体师生回信", "url": "https://www.szhgh.com/Article/news/leaders/2025-10-02/387990.html", "date": "2025-10-02"}, {"title": "毛泽东主席视察天津大学时，叮嘱了什么？", "url": "https://mzd.szhgh.com/pingshu/2025-10-04/388098.html", "date": "2025-10-05"}, {"title": "张伯礼院士授权，天津中医药大学严正声明", "url": "https://www.szhgh.com/Article/news/politics/2025-10-22/389265.html", "date": "2025-10-21"}]}], "archives": [{"key": "haiguisheng", "title": "郝贵生文章归档", "items": [{"title": "班门弄斧聊党性——郝贵生教授两篇文章读后感", "url": "https://www.szhgh.com/Article/opinion/zatan/2026-12-07/418867.html", "date": "2026-12-07", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "author": "申叔评", "author_checked": true, "summary": "郝贵生教授这两篇文章的核心内容，如果用一句话总结，就是那句老话，消灭私有制。", "own": false}, {"title": "红歌会纪念毛主席专题讲座| 郝贵生：如何增强共产党人的党性？", "url": "https://www.szhgh.com/Article/notice/202612/418595.html", "date": "2026-12-05", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "author": "红歌会大讲堂", "author_checked": true, "summary": "为纪念毛主席诞辰133周年，深入学习和研究毛泽东党建思想，红歌会大讲堂将于本周日再次邀请郝贵生教授作专题讲座。", "own": true}, {"title": "郝贵生讲座回放：马克思主义究竟是什么？", "url": "https://www.szhgh.com/Article/opinion/xuezhe/2026-11-24/418131.html", "date": "2026-11-24", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "author": "郝贵生", "author_checked": true, "summary": "", "own": true}, {"title": "郝贵生：“党性原则”的核心及基本内容（之二）", "url": "https://www.szhgh.com/Article/opinion/xuezhe/2026-11-21/417978.html", "date": "2026-11-21", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "author": "郝贵生", "author_checked": true, "summary": "党性原则的核心是为共产主义奋斗终身。", "own": true}, {"title": "郝贵生:“党性原则”的核心", "url": "https://www.szhgh.com/Article/opinion/xuezhe/2026-11-20/417938.html", "date": "2026-11-21", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "author": "郝贵生", "author_checked": true, "summary": "这个核心内容、根本内容就是为共产主义奋斗终身。", "own": true}, {"title": "郝贵生 ：“党性原则”的核心及基本内容 究竟有什么现实意义?", "url": "https://m.mzfxw.com/articles/203874.html", "date": "2026-11-20", "source": "民族复兴网", "task_id": "mzfxw-haiguisheng", "author": "郝贵生", "author_checked": false, "summary": "", "own": true}, {"title": "郝贵生 ：“党性原则”的核心及基本内容究竟是什么?", "url": "https://m.mzfxw.com/articles/203866.html", "date": "2026-11-19", "source": "民族复兴网", "task_id": "mzfxw-haiguisheng", "author": "郝贵生", "author_checked": false, "summary": "", "own": true}, {"title": "讲座视频| 郝贵生：从东航事件谈社会生活中的“不讲理”现象", "url": "https://www.szhgh.com/Article/opinion/xuezhe/2026-11-08/417182.html", "date": "2026-11-08", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "author": "启航网大", "author_checked": true, "summary": "视频为启航社会网络大学泽东学院周六例会第165期郝贵生教授《从东航事件谈社会生活中的不讲理现象》讲座现场录制（2026-11-7）", "own": true}, {"title": "回放视频| 郝贵生纪念长征胜利90周年专题讲座", "url": "https://www.szhgh.com/Article/red-china/ideal/2026-10-25/416276.html", "date": "2026-10-25", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "author": "郝贵生", "author_checked": true, "summary": "10月24日晚，郝贵生教授做客红歌会大讲堂作专题讲座。互动环节还有两位教授发表精彩感言和体会，内容丰富，发人深省，值得大家一看。", "own": true}, {"title": "红歌会网大讲堂预告| 郝贵生纪念长征胜利90周年专题讲座开讲", "url": "https://www.szhgh.com/Article/notice/202610/415926.html", "date": "2026-10-23", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "author": "红歌会大讲堂", "author_checked": true, "summary": "九十年后的今天，我们又应该怎样理解新长征，怎样真正继承和发扬长征精神？", "own": false}, {"title": "读《郝贵生：长征、长征精神与新长征》一文有感", "url": "https://www.szhgh.com/Article/opinion/zatan/2026-10-20/415966.html", "date": "2026-10-20", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "author": "老巫白话", "author_checked": true, "summary": "郝教授说，长征的本质，是中国共产党在极端困境中寻找出路的一场战略转移。", "own": false}, {"title": "郝贵生 ：从东航事件谈谈社会生活中的“不讲理”现象", "url": "https://m.mzfxw.com/articles/203093.html", "date": "2026-10-14", "source": "民族复兴网", "task_id": "mzfxw-haiguisheng", "author": "郝贵生", "author_checked": false, "summary": "", "own": true}, {"title": "郝贵生 ：为什么把毛主席八大二次会议讲话 排除于《建国以来毛泽东文稿》？", "url": "https://m.mzfxw.com/articles/203089.html", "date": "2026-10-14", "source": "民族复兴网", "task_id": "mzfxw-haiguisheng", "author": "郝贵生", "author_checked": false, "summary": "", "own": true}, {"title": "郝贵生：从东航事件谈谈社会生活中的“不讲理”现象", "url": "https://www.szhgh.com/Article/opinion/xuezhe/2026-10-08/415124.html", "date": "2026-10-08", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "author": "郝贵生", "author_checked": true, "summary": "最近东航事件(指9月28日东方航空公司一乘客要求空姐下跪一事)在网络上闹的沸沸扬扬。", "own": true}, {"title": "郝贵生：为什么把毛主席八大二次会议讲话排除于《建国以来毛泽东文稿》？", "url": "https://www.szhgh.com/Article/opinion/xuezhe/2026-10-04/414944.html", "date": "2026-10-04", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "author": "郝贵生", "author_checked": true, "summary": "最要警惕的是前苏联这种自掘坟墓指鹿为马篡改虚无史料的历史虚无内奸叛徒走资派。", "own": true}, {"title": "“小康”这个词，郝贵生教授讲明白了", "url": "https://www.szhgh.com/Article/opinion/zatan/2026-09-18/414078.html", "date": "2026-09-18", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "author": "申叔评", "author_checked": true, "summary": "小康社会这四个字，从老根儿上讲，跟社会主义不是一回事，它的底子是天下为私。", "own": false}, {"title": "纪念专题讲座视频| 郝贵生：谈谈毛主席的“取其精华 去其糟粕”思想", "url": "https://www.szhgh.com/Article/opinion/xuezhe/2026-09-14/413743.html", "date": "2026-09-14", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "author": "郝贵生", "author_checked": true, "summary": "马克思主义与中国传统文化究竟是什么关系？", "own": true}, {"title": "红歌会讲座预告| 郝贵生：谈毛主席“取其精华去其糟粕”思想", "url": "https://www.szhgh.com/Article/notice/202609/413483.html", "date": "2026-09-13", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "author": "红歌会大讲堂", "author_checked": true, "summary": "本周日，红歌会网大讲堂将继续推出纪念毛主席逝世50周年专题讲座第二场，和大家进一步讨论一个近年来在思想理论界越来越受到关注的问题", "own": true}, {"title": "郝贵生：关于“一分为二”的几个问题——纪念毛主席逝世50周年", "url": "https://www.szhgh.com/Article/opinion/xuezhe/2026-09-11/413604.html", "date": "2026-09-12", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "author": "郝贵生", "author_checked": true, "summary": "搞清楚一分为二的科学含义，首先必须搞清楚矛盾规律或对立统一规律的来源及其科学含义。", "own": true}, {"title": "郝贵生​​​​​​​：谈谈毛主席的“取其精华，去其糟粕”思想——纪念毛主席逝世50周年", "url": "https://www.szhgh.com/Article/opinion/xuezhe/2026-09-08/413313.html", "date": "2026-09-08", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "author": "郝贵生​​​​​​​", "author_checked": true, "summary": "当今思想理论界在文化问题上争论的一个焦点就是如何看待马克思主义与中国传统文化的关系。", "own": true}, {"title": "郝贵生 ：谈谈毛主席的“取其精华，去其糟粕”思想", "url": "https://m.mzfxw.com/articles/202265.html", "date": "2026-09-08", "source": "民族复兴网", "task_id": "mzfxw-haiguisheng", "author": "郝贵生", "author_checked": false, "summary": "", "own": true}, {"title": "别睡死| 把那杆秤挂回原处：读郝贵生教授一文有感", "url": "https://www.szhgh.com/Article/opinion/zatan/2026-08-10/411256.html", "date": "2026-08-10", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "author": "申叔评", "author_checked": true, "summary": "认识郝贵生教授十几年了，某乡搞红色纪念那会儿离得近，没多唠，但人我认得。", "own": false}, {"title": "这帮书斋学者，偷改马克思主义的“骨架”，看郝贵生教授是如何反驳这些“书斋学者”的", "url": "https://www.szhgh.com/Article/opinion/zatan/2026-08-03/410873.html", "date": "2026-08-03", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "author": "氾源布衣", "author_checked": true, "summary": "郝贵生教授从哲学的高度解读马列原著，逐条批驳假马克思主义者对马列原著的扭曲。", "own": false}, {"title": "郝贵生:共产党哲学是斗争哲学", "url": "https://www.szhgh.com/Article/opinion/xuezhe/2026-08-02/410791.html", "date": "2026-08-02", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "author": "郝贵生", "author_checked": true, "summary": "当今思想理论界几乎所有的马克思主义基本原理都受到质疑和否定。", "own": true}, {"title": "郝贵生 ：“共产党的哲学就是斗争哲学”何错之有?", "url": "https://m.mzfxw.com/articles/201390.html", "date": "2026-08-02", "source": "民族复兴网", "task_id": "mzfxw-haiguisheng", "author": "郝贵生", "author_checked": false, "summary": "", "own": true}, {"title": "郝贵生​​​​​​​：“共产党的哲学就是斗争哲学”何错之有？", "url": "https://www.szhgh.com/Article/opinion/xuezhe/2026-08-01/410744.html", "date": "2026-08-01", "source": "红歌会网", "task_id": "szhgh-haiguisheng", "author": "郝贵生", "author_checked": true, "summary": "朋友近日给我发来一篇署名乔润松在公众号《砚边论史》中谈马克思辩证法的文章《马恩的辩证法是如何被改造成斗争哲学的》（见附录，简称乔文），要求笔者写一篇评论文章。", "own": true}, {"title": "郝贵生 ：评郭继承教授歪曲马克思主义和中国传统文化的本质特征", "url": "https://m.mzfxw.com/articles/201153.html", "date": "2026-07-23", "source": "民族复兴网", "task_id": "mzfxw-haiguisheng", "author": "郝贵生", "author_checked": false, "summary": "", "own": true}, {"title": "郝贵生 ：纪念党的生日全党应该深入学习和研究《共产党宣言》", "url": "https://m.mzfxw.com/articles/200542.html", "date": "2026-06-24", "source": "民族复兴网", "task_id": "mzfxw-haiguisheng", "author": "郝贵生", "author_checked": false, "summary": "", "own": true}, {"title": "郝贵生 ：关于无产阶级政党及其自身建设的几个理论问题", "url": "https://m.mzfxw.com/articles/200529.html", "date": "2026-06-23", "source": "民族复兴网", "task_id": "mzfxw-haiguisheng", "author": "郝贵生", "author_checked": false, "summary": "", "own": true}]}]};
+const state = { source: "all", kind: "all", q: "" };
 
-function esc(s){
-  return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-}
-function fmtTime(ts){ return esc(ts ? ts.replace("T"," ").slice(0,16) : ""); }
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function fmtTime(ts){return esc(ts?ts.replace("T"," ").slice(0,16):"");}
 
 function renderStats(){
-  const total = DATA.tasks.length;
   const archived = DATA.archives.reduce((n,a)=>n+a.items.length,0);
-  const lastRun = DATA.tasks.map(t=>t.last_run).filter(Boolean).sort().pop() || "";
+  const own = DATA.archives.reduce((n,a)=>n+a.items.filter(i=>i.own).length,0);
+  const other = archived - own;
+  const lastRun = DATA.tasks.map(t=>t.last_run).filter(Boolean).sort().pop()||"";
   document.getElementById("generated").textContent = DATA.generated;
   document.getElementById("stats").innerHTML = [
-    ["监控任务", total],
-    ["归档文章", archived],
-    ["最近运行", fmtTime(lastRun)],
+    ["监控任务",DATA.tasks.length],["本人文章",own],["他人相关",other],["最近运行",fmtTime(lastRun)],
   ].map(([k,v])=>`<div class="stat"><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join("");
 }
 
 function renderChips(){
-  const sources = [];
-  DATA.archives.forEach(a=>a.items.forEach(i=>{ if(i.source && sources.indexOf(i.source)<0) sources.push(i.source); }));
-  const el = document.getElementById("chips");
-  el.innerHTML = [`<span class="chip active" data-s="all">全部来源</span>`]
-    .concat(sources.map(s=>`<span class="chip" data-s="${esc(s)}">${esc(s)}</span>`)).join("");
-  el.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{
-    state.source = c.dataset.s;
-    el.querySelectorAll(".chip").forEach(x=>x.classList.toggle("active", x===c));
-    renderArchives();
-  });
+  const sources=[];DATA.archives.forEach(a=>a.items.forEach(i=>{if(i.source&&sources.indexOf(i.source)<0)sources.push(i.source);}));
+  const el=document.getElementById("chips");
+  const kindChips=[["all","全部"],["own","本人"],["other","他人"]];
+  el.innerHTML = kindChips.map(([k,l])=>`<span class="chip kind${k==='all'?' active':''}" data-kind="${k}">${l}</span>`).join("")
+    + `<span style="width:8px"></span>`
+    + [`<span class="chip src active" data-s="all">全部来源</span>`].concat(sources.map(s=>`<span class="chip src" data-s="${esc(s)}">${esc(s)}</span>`)).join("");
+  el.querySelectorAll(".chip.kind").forEach(c=>c.onclick=()=>{state.kind=c.dataset.kind;el.querySelectorAll(".chip.kind").forEach(x=>x.classList.toggle("active",x===c));renderArchives();});
+  el.querySelectorAll(".chip.src").forEach(c=>c.onclick=()=>{state.source=c.dataset.s;el.querySelectorAll(".chip.src").forEach(x=>x.classList.toggle("active",x===c));renderArchives();});
 }
 
 function renderTasks(){
-  const el = document.getElementById("tasks");
-  if(!DATA.tasks.length){ el.innerHTML = `<div class="empty">暂无任务</div>`; return; }
-  el.innerHTML = DATA.tasks.map(t=>{
-    const items = (t.latest||[]).map(i=>`<li><a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title||i.url)}</a><span class="d">${esc(i.date)}</span></li>`).join("");
-    return `<div class="card">
-      <div class="top"><div class="name">${esc(t.name)}</div><span class="badge mode">${esc(t.mode||"")}</span></div>
+  const el=document.getElementById("tasks");
+  if(!DATA.tasks.length){el.innerHTML=`<div class="empty">暂无任务</div>`;return;}
+  el.innerHTML=DATA.tasks.map(t=>{
+    const items=(t.latest||[]).map(i=>`<li><a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title||i.url)}</a><span class="d">${esc(i.date)}</span></li>`).join("");
+    return `<div class="card"><div class="top"><div class="name">${esc(t.name)}</div><span class="badge mode">${esc(t.mode||"")}</span></div>
       <div class="meta"><span><span class="dot"></span>${esc(t.last_count)} 条</span><span>运行：${fmtTime(t.last_run)}</span></div>
       <div class="meta"><a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.url)}</a></div>
-      ${items?`<ul class="items">${items}</ul>`:`<div class="empty">暂无条目</div>`}
-    </div>`;
+      ${items?`<ul class="items">${items}</ul>`:`<div class="empty">暂无条目</div>`}</div>`;
   }).join("");
 }
 
 function matchItem(i){
-  if(state.source!=="all" && i.source!==state.source) return false;
-  if(!state.q) return true;
-  const q = state.q.toLowerCase();
-  return [i.title,i.summary,i.source,i.url].join(" ").toLowerCase().includes(q);
+  if(state.source!=="all"&&i.source!==state.source)return false;
+  if(state.kind==="own"&&!i.own)return false;
+  if(state.kind==="other"&&i.own)return false;
+  if(!state.q)return true;
+  const q=state.q.toLowerCase();
+  return [i.title,i.author,i.summary,i.source,i.url].join(" ").toLowerCase().includes(q);
 }
 
 function renderArchives(){
-  const el = document.getElementById("archives");
-  if(!DATA.archives.length){ el.innerHTML = `<div class="empty">暂无归档</div>`; return; }
-  el.innerHTML = DATA.archives.map(a=>{
-    const items = a.items.filter(matchItem);
-    let inner = "";
-    let lastYear = null;
+  const el=document.getElementById("archives");
+  if(!DATA.archives.length){el.innerHTML=`<div class="empty">暂无归档</div>`;return;}
+  el.innerHTML=DATA.archives.map(a=>{
+    const items=a.items.filter(matchItem);
+    const ownN=a.items.filter(i=>i.own).length;
+    let inner="",lastYear=null;
     items.forEach(i=>{
-      const y = (i.date||"").slice(0,4) || "未知";
-      if(y!==lastYear){ inner += `<div class="year">${esc(y)}</div>`; lastYear = y; }
-      inner += `<div class="entry">
-        <span class="date">${esc(i.date||"")}</span>
+      const y=(i.date||"").slice(0,4)||"未知";
+      if(y!==lastYear){inner+=`<div class="year">${esc(y)}</div>`;lastYear=y;}
+      const badge=i.own?`<span class="badge own">本人</span>`:`<span class="badge other">他人</span>`;
+      const who=i.author?`<span class="who">作者：${esc(i.author)}</span>`:`<span class="who">作者未知</span>`;
+      inner+=`<div class="entry"><span class="date">${esc(i.date||"")}</span>
         <span class="t"><a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title||i.url)}</a></span>
-        <span class="src">${esc(i.source||"")}</span>
-      </div>`;
+        ${badge}<span class="badge">${esc(i.source||"")}</span>${who}</div>`;
     });
-    if(!items.length) inner = `<div class="empty">没有匹配的文章</div>`;
-    return `<div class="archive"><h3>${esc(a.title)} <span class="badge">${esc(items.length)} 篇</span></h3>${inner}</div>`;
+    if(!items.length)inner=`<div class="empty">没有匹配的文章</div>`;
+    return `<div class="archive"><h3>${esc(a.title)} <span class="badge">共 ${a.items.length} 篇</span> <span class="badge own">本人 ${ownN}</span> <span class="badge other">他人 ${a.items.length-ownN}</span></h3>${inner}</div>`;
   }).join("");
 }
 
-document.getElementById("q").addEventListener("input", e=>{ state.q = e.target.value.trim(); renderArchives(); });
-renderStats(); renderChips(); renderTasks(); renderArchives();
+document.getElementById("q").addEventListener("input",e=>{state.q=e.target.value.trim();renderArchives();});
+renderStats();renderChips();renderTasks();renderArchives();
 </script>
 </body>
 </html>
