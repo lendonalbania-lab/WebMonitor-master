@@ -174,14 +174,43 @@ def load_configs(path):
     return [cfg]
 
 
+def _fetch_csrf_token(session, cfg, token_cfg, post_url):
+    """先 GET 一个页面，按选择器取出 CSRF token（如 Laravel 的 _token）。"""
+    token_url = token_cfg.get("url") or cfg["url"]
+    resp = session.get(token_url, timeout=cfg["timeout"])
+    resp.raise_for_status()
+    if not resp.encoding or resp.encoding.lower() == "iso-8859-1":
+        resp.encoding = resp.apparent_encoding or "utf-8"
+    selector_type = token_cfg.get("selector_type", "xpath")
+    selector = token_cfg.get("selector", "//input[@name='_token']/@value")
+    sel = Selector(text=resp.text)
+    values = (sel.xpath if selector_type == "xpath" else sel.css)(selector).getall()
+    return clean_text(values[0]) if values else ""
+
+
 def fetch_text(cfg, url=None):
+    """抓取页面。支持 GET，以及带表单/自动 CSRF token 的 POST。"""
     url = url or cfg["url"]
     headers = cfg.get("headers") or {}
+    method = str(cfg.get("method") or "GET").upper()
     retries = max(1, int(cfg["retries"]))
     last_err = None
     for attempt in range(1, retries + 1):
         try:
-            resp = requests.get(url, headers=headers, timeout=cfg["timeout"])
+            session = requests.Session()
+            session.headers.update(headers)
+            if method == "POST":
+                data = dict(cfg.get("form") or cfg.get("data") or {})
+                token_cfg = cfg.get("token")
+                if token_cfg:
+                    token_value = _fetch_csrf_token(session, cfg, token_cfg, url)
+                    if token_value:
+                        data[token_cfg.get("field", "_token")] = token_value
+                    else:
+                        logger.warning("未取到 CSRF token（%s），按原表单直接提交", token_cfg.get("selector"))
+                resp = session.post(url, data=data, timeout=cfg["timeout"])
+            else:
+                resp = session.get(url, timeout=cfg["timeout"])
             resp.raise_for_status()
             # 站点多为 UTF-8，requests 在无 charset 时会误判为 ISO-8859-1，这里兜底
             if not resp.encoding or resp.encoding.lower() == "iso-8859-1":

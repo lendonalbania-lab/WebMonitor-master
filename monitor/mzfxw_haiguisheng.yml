@@ -1,0 +1,42 @@
+# 民族复兴网（移动端）关键词“郝贵生”的搜索结果
+# 该站搜索是 POST 表单，且带 Laravel CSRF 令牌 _token；令牌每次访问搜索页动态下发，
+# 因此这里配置 token 段：先 GET 搜索页取 _token，再带 keywords 一起 POST。
+id: mzfxw-haiguisheng
+name: 民族复兴网“郝贵生”搜索
+
+url: https://m.mzfxw.com/search
+method: POST
+headers:
+  User-Agent: Mozilla/5.0 (Linux; Android 12; Pixel 5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36
+  Accept-Language: zh-CN,zh;q=0.9
+  Referer: https://m.mzfxw.com/search
+  Origin: https://m.mzfxw.com
+
+# 自动获取 CSRF token（每次运行都会重新取，不需要手动填写）
+token:
+  url: https://m.mzfxw.com/search
+  selector: "//input[@name='_token']/@value"
+  field: _token
+
+# 表单字段（关键词）
+form:
+  keywords: 郝贵生
+
+timeout: 25
+retries: 3
+
+state_file: .monitor_state/mzfxw-haiguisheng.json
+max_seen: 300
+
+mode: list
+selector_type: xpath
+item_selector: "//li[contains(@class,'item-article')]"
+key: url
+require: 1
+fields:
+  title: ".//h3//text()"
+  url: ".//h3/a/@href"
+  author: ".//span[contains(@class,'author')]/text()"
+  date: ".//span[contains(@class,'date')]/text()"
+
+notify_on_first_run: false

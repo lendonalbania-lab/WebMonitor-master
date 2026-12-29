@@ -64,6 +64,7 @@ subscriptions:
 | `monitor/subscriptions.yml` | 订阅清单 | 由你添加 | 在 GitHub 上添加网址/RSS 的主入口 |
 | `monitor/szhgh_tianjin.yml` | 红歌会网“天津”搜索结果 | `https://www.szhgh.com/e/search/result/?searchid=5269` | 搜索结果第 1 页按发布时间倒序，新增条目即新文章 |
 | `monitor/szhgh_haiguisheng.yml` | 红歌会网“郝贵生”搜索结果 | `https://www.szhgh.com/e/search/result/?searchid=352` | 同上，模板与选择器一致 |
+| `monitor/mzfxw_haiguisheng.yml` | 民族复兴网“郝贵生”搜索 | `https://m.mzfxw.com/search` | **POST 表单**搜索（自动获取 `_token`），解析 `li.item-article` |
 | `monitor/bilibili_519972867.yml` | 红歌会网 B 站动态 | `https://rsshub.app/bilibili/user/dynamic/519972867` | RSS 模式；RSSHub 公共实例被 Cloudflare 拦截时自动回退到 B 站用户动态接口 |
 
 > 工作流遍历 `monitor/*.yml` 逐个执行，互不影响；某个任务失败不会阻止其它任务，但本次工作流最终会标记失败。
@@ -88,6 +89,38 @@ subscriptions:
 2. 以 `key`（默认 `url`）为唯一标识，与状态文件比对，得到新增条目。
 3. 有新增时发送通知并写回状态；无变化不产生提交。
 4. 解析条目数低于 `require` 时视为页面异常/反爬，报错且不更新状态。
+
+### POST 表单站点（`mode: list` + `method: POST`）
+
+有些站点搜索不是 GET 链接，而是 POST 表单，且带一次性 CSRF 令牌（如 Laravel 的 `_token`）。
+运行器支持先 GET 取令牌、再带表单 POST，令牌每次运行自动刷新，无需手写：
+
+```yaml
+url: https://m.mzfxw.com/search
+method: POST
+headers:
+  User-Agent: "Mozilla/5.0 (Linux; Android 12; Pixel 5) ... Mobile Safari/537.36"
+  Referer: https://m.mzfxw.com/search
+  Origin: https://m.mzfxw.com
+token:                                  # 先 GET 该页，按选择器取出令牌
+  url: https://m.mzfxw.com/search
+  selector: "//input[@name='_token']/@value"
+  field: _token
+form:                                   # 表单字段
+  keywords: 郝贵生
+mode: list
+selector_type: xpath
+item_selector: "//li[contains(@class,'item-article')]"
+key: url
+fields:
+  title: ".//h3//text()"
+  url: ".//h3/a/@href"
+  author: ".//span[contains(@class,'author')]/text()"
+  date: ".//span[contains(@class,'date')]/text()"
+```
+
+> 原理：每次运行新建会话 → GET `token.url` 获取最新令牌与 Cookie → 带 `form` + 令牌 POST 到 `url`。
+> 若某站不需要令牌，删掉 `token:` 段即可；若令牌在 `<meta>` 里，把 `selector` 换成对应 xpath/css 即可。
 
 ### 新链接模式（`mode: links`，无需选择器）
 
