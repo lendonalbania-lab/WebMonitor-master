@@ -115,5 +115,7 @@
   },
   "last_hash": "396c15db85972d72b58bf210409f936555eb9681c4ef8416af25af3dbf8cc986",
   "last_run": "2026-12-24T11:18:44+08:00",
-  "last_count": 12
+  "last_count": 12,
+  "name": "红歌会网 B 站动态",
+  "mode": "rss"
 }

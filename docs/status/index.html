@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="300">
+<title>WebMonitor 监控面板</title>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171a21; --panel2:#1e222b; --text:#e6e8ee; --muted:#8b93a7;
+    --accent:#4f8cff; --ok:#3ddc97; --warn:#ffb454; --line:#2a2f3a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","PingFang SC","Microsoft YaHei",sans-serif}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  header{padding:22px 20px 10px;max-width:1200px;margin:0 auto}
+  h1{margin:0;font-size:22px;letter-spacing:.5px}
+  .sub{color:var(--muted);font-size:13px;margin-top:6px}
+  .wrap{max-width:1200px;margin:0 auto;padding:10px 20px 60px}
+  .stats{display:flex;gap:14px;flex-wrap:wrap;margin:16px 0 20px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 18px;min-width:130px}
+  .stat b{display:block;font-size:22px}
+  .stat span{color:var(--muted);font-size:12px}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+  input[type=search]{flex:1;min-width:220px;background:var(--panel);border:1px solid var(--line);color:var(--text);padding:9px 12px;border-radius:10px;outline:none}
+  input[type=search]:focus{border-color:var(--accent)}
+  .chip{background:var(--panel);border:1px solid var(--line);color:var(--muted);padding:6px 11px;border-radius:999px;cursor:pointer;font-size:12px}
+  .chip.active{background:rgba(79,140,255,.16);border-color:var(--accent);color:#cfe0ff}
+  h2{font-size:15px;color:var(--muted);font-weight:600;margin:26px 0 12px;letter-spacing:.5px;text-transform:uppercase}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px}
+  .card .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .card .name{font-weight:600;font-size:15px}
+  .badge{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--panel2);color:var(--muted);border:1px solid var(--line);white-space:nowrap}
+  .badge.mode{color:#a9c4ff}
+  .meta{color:var(--muted);font-size:12px;display:flex;gap:10px;flex-wrap:wrap}
+  .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:5px;vertical-align:middle}
+  .items{list-style:none;margin:4px 0 0;padding:0;border-top:1px dashed var(--line)}
+  .items li{padding:6px 0;border-bottom:1px dashed var(--line);font-size:13px}
+  .items li:last-child{border-bottom:0}
+  .items .d{color:var(--muted);font-size:11px;margin-left:6px}
+  .empty{color:var(--muted);font-size:13px;padding:10px 0}
+  .timeline{display:flex;flex-direction:column;gap:10px}
+  .event{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:12px;padding:12px 14px}
+  .event .head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:4px}
+  .event .t{color:var(--muted);font-size:12px}
+  .event .title{font-weight:600}
+  .event .summary{color:#b9c0d0;font-size:13px;margin-top:3px;white-space:pre-wrap}
+  details{margin-top:6px}
+  details summary{cursor:pointer;color:var(--warn);font-size:12px}
+  details .ai{white-space:pre-wrap;color:#d9dee9;font-size:13px;margin-top:6px;background:var(--panel2);border-radius:8px;padding:10px}
+  footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
+  @media(prefers-color-scheme:light){
+    :root{--bg:#f5f7fb;--panel:#fff;--panel2:#f0f3f9;--text:#1a1f2b;--muted:#667085;--line:#e3e8f0;--accent:#2563eb;--warn:#b45309}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>WebMonitor 监控面板</h1>
+  <div class="sub">聚合所有监控任务的最新状态与变化记录 · 每 5 分钟自动刷新 · 生成于 <span id="generated"></span></div>
+</header>
+<div class="wrap">
+  <div class="stats" id="stats"></div>
+  <div class="controls">
+    <input type="search" id="q" placeholder="搜索标题 / 来源 / 关键词…">
+    <div id="chips" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+  </div>
+
+  <h2>监控任务</h2>
+  <div class="grid" id="tasks"></div>
+
+  <h2>变化时间线</h2>
+  <div class="timeline" id="timeline"></div>
+</div>
+<footer>由 WebMonitor GitHub Action 自动生成 · 数据来自 .monitor_state</footer>
+
+<script>
+const DATA = {"generated": "2026-12-29 21:30:39", "tasks": [{"id": "bilibili-519972867", "name": "红歌会网 B 站动态", "mode": "rss", "url": "https://rsshub.app/bilibili/user/dynamic/519972867", "last_run": "2026-12-24T11:18:44+08:00", "last_count": 12, "latest": [{"title": "【红歌会大讲堂】孟文社：家中常用的30种中成药，怎样准确辨证选用？", "url": "https://www.bilibili.com/video/BV11k4c62Et7", "date": "2026-11-02 19:46"}, {"title": "【纯享版】孟文社：家中常用的30种中成药，怎样准确辨证选用？", "url": "https://www.bilibili.com/video/BV1j54g6ZEZL", "date": "2026-11-03 17:14"}, {"title": "【互动交流部分】孟文社讲座：家中常用中成药怎样准确辨证选用", "url": "https://www.bilibili.com/video/BV1vJ4g6sEU7", "date": "2026-11-03 17:18"}, {"title": "分享视频", "url": "https://t.bilibili.com/1269632099810279430", "date": "2026-11-12 09:40"}, {"title": "王艳艳：秋冬感冒、咳嗽，怎样辨证选对中成药？20261120", "url": "https://www.bilibili.com/video/BV1C5y8znEf6", "date": "2026-11-21 14:31"}, {"title": "分享视频", "url": "https://t.bilibili.com/1273049987567058992", "date": "2026-11-21 14:44"}]}, {"id": "szhgh-haiguisheng", "name": "红歌会网“郝贵生”搜索结果", "mode": "list", "url": "https://www.szhgh.com/e/search/result/?searchid=352", "last_run": "2026-12-25T23:39:50+08:00", "last_count": 20, "latest": [{"title": "郝贵生​​​​​​​：“共产党的哲学就是斗争哲学”何错之有？", "url": "https://www.szhgh.com/Article/opinion/xuezhe/2026-08-01/410744.html", "date": "2026-08-01"}, {"title": "郝贵生:共产党哲学是斗争哲学", "url": "https://www.szhgh.com/Article/opinion/xuezhe/2026-08-02/410791.html", "date": "2026-08-02"}, {"title": "这帮书斋学者，偷改马克思主义的“骨架”，看郝贵生教授是如何反驳这些“书斋学者”的", "url": "https://www.szhgh.com/Article/opinion/zatan/2026-08-03/410873.html", "date": "2026-08-03"}, {"title": "别睡死| 把那杆秤挂回原处：读郝贵生教授一文有感", "url": "https://www.szhgh.com/Article/opinion/zatan/2026-08-10/411256.html", "date": "2026-08-10"}, {"title": "郝贵生​​​​​​​：谈谈毛主席的“取其精华，去其糟粕”思想——纪念毛主席逝世50周年", "url": "https://www.szhgh.com/Article/opinion/xuezhe/2026-09-08/413313.html", "date": "2026-09-08"}, {"title": "郝贵生：关于“一分为二”的几个问题——纪念毛主席逝世50周年", "url": "https://www.szhgh.com/Article/opinion/xuezhe/2026-09-11/413604.html", "date": "2026-09-12"}]}, {"id": "szhgh-tianjin", "name": "红歌会网“天津”搜索结果", "mode": "list", "url": "https://www.szhgh.com/e/search/result/?searchid=5269", "last_run": "2026-12-24T11:12:09+08:00", "last_count": 20, "latest": [{"title": "天津市委：坚决拥护党中央决定", "url": "https://www.szhgh.com/Article/news/politics/2025-09-05/385691.html", "date": "2025-09-05"}, {"title": "天津市委：坚决拥护党中央决定", "url": "https://www.szhgh.com/Article/news/politics/2025-09-05/385701.html", "date": "2025-09-05"}, {"title": "严海蓉：从天津到天安门的两场盛会，终结了西方对“一带一路”的论断", "url": "https://www.szhgh.com/Article/opinion/xuezhe/2025-09-06/385763.html", "date": "2025-09-06"}, {"title": "习近平给天津大学全体师生回信", "url": "https://www.szhgh.com/Article/news/leaders/2025-10-02/387990.html", "date": "2025-10-02"}, {"title": "毛泽东主席视察天津大学时，叮嘱了什么？", "url": "https://mzd.szhgh.com/pingshu/2025-10-04/388098.html", "date": "2025-10-05"}, {"title": "张伯礼院士授权，天津中医药大学严正声明", "url": "https://www.szhgh.com/Article/news/politics/2025-10-22/389265.html", "date": "2025-10-21"}]}], "events": []};
+const state = { task: "all", q: "" };
+
+function esc(s){
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function rel(ts){ return ts || ""; }
+function fmtTime(ts){ return esc(ts ? ts.replace("T"," ").slice(0,16) : ""); }
+
+function renderStats(){
+  const total = DATA.tasks.length;
+  const events = DATA.events.length;
+  const lastRun = DATA.tasks.map(t=>t.last_run).filter(Boolean).sort().pop() || "";
+  document.getElementById("generated").textContent = DATA.generated;
+  document.getElementById("stats").innerHTML = [
+    ["监控任务", total],
+    ["变化记录", events],
+    ["最近运行", fmtTime(lastRun)],
+  ].map(([k,v])=>`<div class="stat"><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join("");
+}
+
+function renderChips(){
+  const names = [...new Map(DATA.tasks.map(t=>[t.id,t.name])).entries()];
+  const el = document.getElementById("chips");
+  el.innerHTML = [`<span class="chip active" data-id="all">全部</span>`]
+    .concat(names.map(([id,name])=>`<span class="chip" data-id="${esc(id)}">${esc(name)}</span>`)).join("");
+  el.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{
+    state.task = c.dataset.id;
+    el.querySelectorAll(".chip").forEach(x=>x.classList.toggle("active", x===c));
+    renderTimeline();
+  });
+}
+
+function match(text){
+  if(state.task!=="all" && text.task_id!==state.task) return false;
+  if(!state.q) return true;
+  const q = state.q.toLowerCase();
+  return [text.title,text.summary,text.task_name,text.url].join(" ").toLowerCase().includes(q);
+}
+
+function renderTasks(){
+  const el = document.getElementById("tasks");
+  if(!DATA.tasks.length){ el.innerHTML = `<div class="empty">暂无任务</div>`; return; }
+  el.innerHTML = DATA.tasks.map(t=>{
+    const items = (t.latest||[]).map(i=>`<li><a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title||i.url)}</a><span class="d">${esc(i.date)}</span></li>`).join("");
+    return `<div class="card">
+      <div class="top"><div class="name">${esc(t.name)}</div><span class="badge mode">${esc(t.mode||"")}</span></div>
+      <div class="meta"><span><span class="dot"></span>${esc(t.last_count)} 条</span><span>运行：${fmtTime(t.last_run)}</span></div>
+      <div class="meta"><a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.url)}</a></div>
+      ${items?`<ul class="items">${items}</ul>`:`<div class="empty">暂无条目</div>`}
+    </div>`;
+  }).join("");
+}
+
+function renderTimeline(){
+  const el = document.getElementById("timeline");
+  const list = DATA.events.filter(match);
+  if(!list.length){ el.innerHTML = `<div class="empty">暂无变化记录${DATA.events.length?"（当前筛选无结果）":"（等待首次变化）"}</div>`; return; }
+  el.innerHTML = list.map(e=>{
+    const ai = e.ai ? `<details><summary>AI 解读</summary><div class="ai">${esc(e.ai)}</div></details>` : "";
+    const sum = e.summary ? `<div class="summary">${esc(e.summary)}</div>` : "";
+    return `<div class="event">
+      <div class="head">
+        <span class="badge">${esc(e.task_name||e.task_id||"")}</span>
+        <span class="title"><a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.title||e.url)}</a></span>
+        <span class="t">${fmtTime(e.ts)}</span>
+      </div>
+      ${sum}${ai}
+    </div>`;
+  }).join("");
+}
+
+document.getElementById("q").addEventListener("input", e=>{ state.q = e.target.value.trim(); renderTimeline(); });
+renderStats(); renderChips(); renderTasks(); renderTimeline();
+</script>
+</body>
+</html>

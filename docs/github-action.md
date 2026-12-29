@@ -149,6 +149,31 @@ detail:
 - 下钻只作用于「本次新增」的条目，只修改通知副本，不会把详情写进状态文件；单条失败只记日志。
 - 两个搜索任务的配置已启用该下钻；订阅清单里的任务默认不启用。
 
+## 聚合页面（监控面板）
+
+除了 Webhook / Issue，每次运行后还会自动生成一个静态面板 `docs/status/index.html`，集中展示：
+
+- 每个监控任务的最新状态、条数与最新条目；
+- **变化时间线**（含 AI 解读，可展开）；
+- 搜索框与按任务筛选；页面每 5 分钟自动刷新。
+
+### 打开方式（GitHub Pages）
+
+1. 仓库 **Settings → Pages** → Source 选 **Deploy from a branch**；
+2. Branch 选 `main`，目录选 **/docs**，保存；
+3. 访问 `https://<你的用户名>.github.io/<仓库名>/status/`。
+
+> 面板由 `.monitor_state/*.json` 与 `.monitor_state/history.jsonl` 生成，工作流每次运行后自动重建并提交。
+> 若已有 docsify 文档站，侧边栏也加入了「监控面板」入口。
+
+### 本地预览
+
+```bash
+python scripts/build_dashboard.py
+python -m http.server -d docs 8000
+# 打开 http://localhost:8000/status/
+```
+
 ## 通知通道（Webhook 第一时间推送）
 
 默认会把新内容写成 **GitHub Issue**（用内置 `GITHUB_TOKEN`，无需配置）。

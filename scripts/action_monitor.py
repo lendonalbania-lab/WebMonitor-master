@@ -386,6 +386,7 @@ def run_page_mode(cfg, args, html, state_path, source="page"):
             }
         ]
 
+    ai_text = None
     if to_notify:
         title = "【{}】{}".format(cfg["name"], "首次基线（页面）" if first_run else "页面发生变化")
         msg = render_items(cfg, to_notify)
@@ -397,10 +398,13 @@ def run_page_mode(cfg, args, html, state_path, source="page"):
                 logger.warning("AI 解读失败（忽略，不影响通知）: %r", e)
         channels = dispatch_notifications(cfg, title, msg, to_notify)
         logger.info("已通知通道: %s", channels)
+        append_history(cfg, to_notify, ai_text)
 
     state.update(
         {
             "id": cfg["id"],
+            "name": cfg.get("name", cfg["id"]),
+            "mode": cfg.get("mode", "page"),
             "url": cfg["url"],
             "lines": lines,
             "last_content": content,
@@ -692,6 +696,44 @@ def save_state(path, state):
 def digest(data):
     payload = json.dumps(data, ensure_ascii=False, sort_keys=True)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+HISTORY_FILE = ROOT / ".monitor_state" / "history.jsonl"
+HISTORY_MAX = 1000
+
+
+def append_history(cfg, items, ai_text=None):
+    """把本次通知的变化追加到历史文件（.monitor_state/history.jsonl），供聚合页面展示。"""
+    try:
+        path = HISTORY_FILE
+        path.parent.mkdir(parents=True, exist_ok=True)
+        ts = datetime.now(CST).isoformat(timespec="seconds")
+        lines = []
+        for it in items:
+            record = {
+                "ts": ts,
+                "task_id": cfg.get("id"),
+                "task_name": cfg.get("name"),
+                "mode": cfg.get("mode"),
+                "source_url": cfg.get("url"),
+                "title": it.get("title", ""),
+                "url": it.get("url", ""),
+                "date": it.get("date", ""),
+                "summary": (it.get("summary") or "")[:500],
+                "ai": ai_text or "",
+            }
+            lines.append(json.dumps(record, ensure_ascii=False))
+        with path.open("a", encoding="utf-8") as f:
+            for line in lines:
+                f.write(line + "\n")
+        try:
+            all_lines = path.read_text(encoding="utf-8").splitlines()
+            if len(all_lines) > HISTORY_MAX:
+                path.write_text("\n".join(all_lines[-HISTORY_MAX:]) + "\n", encoding="utf-8")
+        except Exception:  # noqa: BLE001
+            pass
+    except Exception as e:  # noqa: BLE001
+        logger.warning("写入历史失败（忽略）: %r", e)
 
 
 # --------------------------------------------------------------------------- #
@@ -1099,6 +1141,8 @@ def run_incremental_mode(cfg, args, items, state_path, source=""):
     state.update(
         {
             "id": cfg["id"],
+            "name": cfg.get("name", cfg["id"]),
+            "mode": cfg.get("mode", "list"),
             "url": cfg["url"],
             "seen": seen,
             "records": records,
@@ -1108,6 +1152,7 @@ def run_incremental_mode(cfg, args, items, state_path, source=""):
         }
     )
 
+    ai_text = None
     if to_notify:
         title = "【{}】新增 {} 条{}".format(
             cfg["name"], len(to_notify), "（首次运行基线）" if first_run else ""
@@ -1121,6 +1166,7 @@ def run_incremental_mode(cfg, args, items, state_path, source=""):
                 logger.warning("AI 解读失败（忽略，不影响通知）: %r", e)
         channels = dispatch_notifications(cfg, title, content, to_notify)
         logger.info("已通知通道: %s", channels)
+        append_history(cfg, to_notify, ai_text)
 
     if state_changed and not args.dry_run:
         save_state(state_path, state)
@@ -1158,10 +1204,13 @@ def run_single_mode(cfg, args, html, state_path):
     state.update(
         {
             "id": cfg["id"],
+            "name": cfg.get("name", cfg["id"]),
+            "mode": cfg.get("mode", "single"),
             "url": cfg["url"],
             "last_content": content,
             "last_hash": digest(content),
             "last_run": datetime.now(CST).isoformat(timespec="seconds"),
+            "last_count": 1,
         }
     )
     if to_notify:
